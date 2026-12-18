@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="640" viewBox="0 0 1300 640" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr5" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#4da3ff"/></marker>
+    <style>
+      .box{fill:#171e2e;stroke:#2a3550;stroke-width:1.5}
+      .t{fill:#e6ebf5;font-size:14px;font-weight:600}
+      .s{fill:#8b96ad;font-size:11.5px}
+      .title{fill:#e6ebf5;font-size:20px;font-weight:700}
+      .vol{fill:#1d2639;stroke:#3a4a6e;stroke-width:1.5;stroke-dasharray:5,4}
+    </style>
+  </defs>
+  <rect width="1300" height="640" fill="#0f1420"/>
+  <text x="30" y="40" class="title">Docker &amp; Deployment Architecture — staged profiles, persistent volumes</text>
+
+  <!-- compose project -->
+  <rect x="60" y="80" width="1180" height="480" class="vol" rx="14"/>
+  <text x="85" y="110" class="s" fill="#4da3ff">docker compose project: energy-monitor · shared network · restart: unless-stopped</text>
+
+  <!-- profile infra -->
+  <rect x="90" y="140" width="360" height="200" class="box" rx="10"/>
+  <text x="110" y="168" class="t" fill="#4da3ff">profile: infra</text>
+  <text x="110" y="196" class="t">Mosquitto</text>
+  <text x="110" y="218" class="s">ports 1884→1883 (plain) · 8886→8883 (TLS)</text>
+  <text x="110" y="238" class="s">volumes: config ro · data · log</text>
+  <text x="110" y="262" class="t">InfluxDB 2.7</text>
+  <text x="110" y="284" class="s">port 8086 · org=home bucket=energy</text>
+  <text x="110" y="304" class="s">volume: influxdb-data (persistent)</text>
+  <text x="110" y="324" class="s" fill="#8b96ad">healthchecks on both</text>
+
+  <!-- profile monitoring -->
+  <rect x="500" y="140" width="360" height="200" class="box" rx="10"/>
+  <text x="520" y="168" class="t" fill="#4da3ff">profile: monitoring (needs infra)</text>
+  <text x="520" y="196" class="t">Telegraf</text>
+  <text x="520" y="218" class="s">MQTT consumer → InfluxDB v2 output</text>
+  <text x="520" y="238" class="s">SINGLE writer — backend InfluxWriter off</text>
+  <text x="520" y="262" class="t">Grafana 11.2</text>
+  <text x="520" y="284" class="s">port 3101 · provisioned datasource+dashboard</text>
+  <text x="520" y="304" class="s">volume: grafana-data</text>
+  <text x="520" y="324" class="s" fill="#8b96ad">provisioning: datasources.yml + energy-overview.json</text>
+
+  <!-- host services -->
+  <rect x="920" y="140" width="290" height="200" class="box" rx="10"/>
+  <text x="940" y="168" class="t" fill="#f0b429">host processes (not containerized)</text>
+  <text x="940" y="196" class="t">FastAPI backend</text>
+  <text x="940" y="218" class="s">uvicorn :8010 · SQLite data/energy.db</text>
+  <text x="940" y="242" class="t">React frontend (dev)</text>
+  <text x="940" y="264" class="s">vite :5173→proxy :8010 · build → dist/</text>
+  <text x="940" y="288" class="t">Home Assistant (optional)</text>
+  <text x="940" y="310" class="s">standalone container :8123 · .runtime git-ignored</text>
+  <text x="940" y="330" class="s" fill="#8b96ad">heavy — started manually only</text>
+
+  <!-- backup -->
+  <rect x="90" y="380" width="560" height="140" class="box" rx="10"/>
+  <text x="110" y="408" class="t">Backup &amp; recovery (verified)</text>
+  <text x="110" y="434" class="s">scripts/backup_energy.py — SQLite online backup + mosquitto.passwd</text>
+  <text x="110" y="456" class="s">→ backups/&lt;UTC ts&gt;/ + manifest.json (sha256)</text>
+  <text x="110" y="478" class="s">--list · --verify · --restore (--force required)</text>
+  <text x="110" y="500" class="s" fill="#8b96ad">restore refuses to overwrite live DB; git-ignored</text>
+
+  <!-- resource budget -->
+  <rect x="700" y="380" width="510" height="140" class="box" rx="10"/>
+  <text x="720" y="408" class="t">Resource budget (16.8 GB host)</text>
+  <text x="720" y="434" class="s">mosquitto ~10 MB · influxdb ~200 MB · telegraf ~50 MB</text>
+  <text x="720" y="456" class="s">grafana ~150 MB · HA ~400 MB (optional) · backend+frontend ~100 MB</text>
+  <text x="720" y="478" class="s" fill="#8b96ad">staged profiles keep idle footprint minimal</text>
+  <text x="720" y="500" class="s" fill="#8b96ad">no TF/PyTorch · WASM rollup for App-Control hosts</text>
+
+  <text x="60" y="590" class="s">Secrets: .env / secrets.h / mosquitto.passwd / certs — all git-ignored · TLS certs via scripts/setup-mqtt-tls.ps1</text>
+</svg>

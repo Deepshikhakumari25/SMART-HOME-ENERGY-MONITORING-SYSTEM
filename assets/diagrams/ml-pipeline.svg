@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="620" viewBox="0 0 1300 620" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr4" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#4da3ff"/></marker>
+    <style>
+      .box{fill:#171e2e;stroke:#2a3550;stroke-width:1.5}
+      .box2{fill:#1d2639;stroke:#3a4a6e;stroke-width:1.5}
+      .t{fill:#e6ebf5;font-size:14px;font-weight:600}
+      .s{fill:#8b96ad;font-size:11.5px}
+      .e{stroke:#4da3ff;stroke-width:1.6;fill:none}
+      .title{fill:#e6ebf5;font-size:20px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1300" height="620" fill="#0f1420"/>
+  <text x="30" y="40" class="title">AI/ML Pipeline — honest data gating (no fabricated history)</text>
+
+  <rect x="40" y="90" width="240" height="80" class="box" rx="10"/>
+  <text x="160" y="120" text-anchor="middle" class="t">SQLite readings</text>
+  <text x="160" y="140" text-anchor="middle" class="s">received_at · real_power_w · …</text>
+  <text x="160" y="156" text-anchor="middle" class="s">system of record</text>
+
+  <rect x="340" y="90" width="260" height="80" class="box" rx="10"/>
+  <text x="470" y="115" text-anchor="middle" class="t">data_pipeline</text>
+  <text x="470" y="135" text-anchor="middle" class="s">dedupe ts · bounds-check · drop NaT</text>
+  <text x="470" y="152" text-anchor="middle" class="s">hourly resample: mean(W)/1000 = kWh</text>
+
+  <rect x="660" y="90" width="260" height="80" class="box" rx="10"/>
+  <text x="790" y="115" text-anchor="middle" class="t">Quality gates</text>
+  <text x="790" y="135" text-anchor="middle" class="s">missing hours = NaN, never 0</text>
+  <text x="790" y="152" text-anchor="middle" class="s">coverage · span · readiness API</text>
+
+  <path d="M280,130 L335,130" class="e" marker-end="url(#arr4)"/>
+  <path d="M600,130 L655,130" class="e" marker-end="url(#arr4)"/>
+
+  <!-- branches -->
+  <rect x="40" y="240" width="400" height="300" class="box" rx="10"/>
+  <text x="60" y="268" class="t">Forecasting (24 h ahead)</text>
+  <text x="60" y="295" class="s">• &lt;48 hourly buckets → insufficient_data</text>
+  <text x="60" y="318" class="s">• 48–335 h → seasonal-naive baseline</text>
+  <text x="60" y="341" class="s">• ≥336 h (14 d) → HistGradientBoosting</text>
+  <text x="60" y="368" class="s">features: cyclic hour/DOW + lag 1/24/168 h</text>
+  <text x="60" y="390" class="s">+ rolling means — all shifted (no leakage)</text>
+  <text x="60" y="417" class="s">chronological 70/15/15 split</text>
+  <text x="60" y="439" class="s">MAE · RMSE · R² on held-out TEST only</text>
+  <text x="60" y="466" class="s">joblib artifact → data/models/ (git-ignored)</text>
+  <text x="60" y="495" class="s" fill="#f0b429">recursive multi-step; day-2+ = low confidence</text>
+  <text x="60" y="520" class="s" fill="#8b96ad">GET /api/v1/ml/forecast?horizon=24</text>
+
+  <rect x="480" y="240" width="380" height="300" class="box" rx="10"/>
+  <text x="500" y="268" class="t">Anomaly detection (statistical)</text>
+  <text x="500" y="295" class="s">robust fences: Q3 ± 1.5·IQR (no normality)</text>
+  <text x="500" y="322" class="s">• high_consumption — hourly kWh &gt; upper fence</text>
+  <text x="500" y="345" class="s">• sudden_change — Δh-over-h &gt; delta fence</text>
+  <text x="500" y="368" class="s">• nighttime_usage — 00–05 UTC above fence</text>
+  <text x="500" y="391" class="s">• stale_telemetry — flagged is_communication_issue</text>
+  <text x="500" y="418" class="s">IsolationForest: DEFERRED until ≥~1000 pts</text>
+  <text x="500" y="447" class="t" font-size="13">Insights / recommendations</text>
+  <text x="500" y="472" class="s">peak period · nighttime share · variability</text>
+  <text x="500" y="494" class="s">anomaly follow-up · data maturity</text>
+  <text x="500" y="520" class="s" fill="#f0b429">cost estimates ONLY with ENERGY_PRICE_PER_KWH</text>
+
+  <rect x="900" y="240" width="360" height="300" class="box" rx="10"/>
+  <text x="920" y="268" class="t">API surface (/api/v1/ml/*)</text>
+  <text x="920" y="296" class="s">GET /ml/readiness — volume/coverage verdict</text>
+  <text x="920" y="320" class="s">GET /ml/forecast — points or insufficient_data</text>
+  <text x="920" y="344" class="s">GET /ml/anomalies?hours=168</text>
+  <text x="920" y="368" class="s">GET /ml/insights</text>
+  <text x="920" y="392" class="s">GET /ml/model — held-out test metrics</text>
+  <text x="920" y="424" class="t" font-size="13">Status today (simulator data)</text>
+  <text x="920" y="450" class="s">611 raw readings → 3 hourly buckets</text>
+  <text x="920" y="472" class="s">→ correctly reports insufficient_data</text>
+  <text x="920" y="500" class="s" fill="#f0b429">real ML accuracy unproven until</text>
+  <text x="920" y="518" class="s" fill="#f0b429">14 days of real telemetry</text>
+
+  <path d="M920,170 C920,200 700,220 670,240" class="e" marker-end="url(#arr4)"/>
+  <path d="M790,170 L790,235" class="e" marker-end="url(#arr4)"/>
+  <path d="M600,170 C550,200 500,220 480,240" class="e" marker-end="url(#arr4)"/>
+  <text x="800" y="200" class="s" fill="#4da3ff">hourly series</text>
+</svg>

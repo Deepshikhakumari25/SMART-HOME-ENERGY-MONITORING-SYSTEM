@@ -1,104 +1,208 @@
 # Smart Home Energy Monitoring System
 
-An IoT-based system that measures real electrical consumption in a home,
-transports the data over MQTT, stores it, and prepares the ground for
-dashboards, automation, and AI-driven energy analytics.
+**AI-enabled IoT energy monitoring**: an ESP32 node reads a true-energy
+Modbus meter, streams telemetry over authenticated MQTT, persists it,
+and serves live dashboards, statistical anomaly detection and
+scikit-learn energy forecasting through a FastAPI backend, a React
+dashboard, Grafana and Home Assistant.
+
+> **Honest-data disclaimer**: all telemetry currently in the system
+> comes from the **simulator** (`scripts/simulate_telemetry.py`), not a
+> physical meter. Physical ESP32/SDM120 validation is **pending**.
 
 ## Problem statement
 
-Homeowners typically cannot see *where* and *how much* energy is being
-consumed in real time. Utility bills arrive after the fact, and cheap
-current sensors (e.g. SCT-013) cannot distinguish real power from apparent
-power — leading to misleading "energy" numbers. This project builds a
-reliable, honest measurement pipeline using a true-energy Modbus meter.
+Utility bills arrive after the fact, and cheap current-only sensors
+(SCT-013) cannot distinguish real power from apparent power — they
+cannot produce billing-grade kWh. This project builds an end-to-end
+pipeline around a **true-energy meter** with correct electrical
+semantics throughout: `real_power` in watts, `energy_kwh` as a
+cumulative meter register, apparent power (VA) kept strictly separate.
 
-## Objectives
+## Key features
 
-- Measure voltage, current, **real power (W)**, apparent power (VA),
-  power factor, frequency, and cumulative energy (kWh) with an ESP32 node.
-- Transmit telemetry over authenticated MQTT using a versioned JSON
-  contract.
-- Persist readings (SQLite) behind a validated FastAPI; Telegraf →
-  InfluxDB for time-series/Grafana.
-- Provide a React dashboard (`frontend/`) plus Grafana via Telegraf →
-  InfluxDB, and MQTT entities for Home Assistant.
-- AI energy intelligence: hourly resampling, baseline + scikit-learn
-  forecasting, statistical anomaly detection, rule-based insights —
-  all behind `/api/v1/ml/*` with honest data-readiness gating.
-- Stay honest: no fabricated readings, correct units everywhere, and a
-  clear separation between simulation and physical measurement.
+- **Firmware** (PlatformIO/Arduino, compiles): modular managers for
+  Wi-Fi, Modbus RTU, meter HAL (SDM120 verified map; PZEM-004T v3
+  driver included but map unverified), MQTT with LWT, authenticated
+  OTA, plausibility checks — never publishes fabricated zeros.
+- **MQTT contract v1.0**: versioned JSON topics
+  `home/energy/v1/main` + `.../node1/status`; username/password auth,
+  per-user ACLs, retained LWT, **TLS listener verified**.
+- **FastAPI backend**: Pydantic-validated ingestion, SQLite system of
+  record, REST + ML endpoints, honest empty responses.
+- **AI energy intelligence** (`/api/v1/ml/*`): hourly resampling that
+  treats missing data as missing (never zero), seasonal-naive baseline
+  (≥48 h) and HistGradientBoosting forecaster (≥336 h) with
+  chronological splits and held-out MAE/RMSE/R², statistical anomaly
+  detectors, rule-based recommendations — no invented tariffs.
+- **React dashboard**: live metric cards, SVG charts with gaps/tooltips,
+  AI-intelligence page, device/system page — dependency-free charts.
+- **Grafana + Home Assistant**: provisioned 11-panel dashboard;
+  11 MQTT entities with correct units/device classes, stale→unavailable,
+  verified alert automations.
+- **Ops**: staged Docker profiles, persistent volumes, healthchecks,
+  verified backup/restore with sha256 manifests.
 
 ## Architecture
 
-See `docs/SYSTEM_ARCHITECTURE.md`. In short:
+![System architecture](assets/diagrams/architecture.svg)
 
 ```
-SDM120 meter --RS-485/Modbus--> ESP32 --Wi-Fi/MQTT--> Mosquitto
-                                                  --> FastAPI -> SQLite (+InfluxDB)
-                                                  --> Telegraf -> InfluxDB -> Grafana
+SDM120 ──RS-485/Modbus──> ESP32 ──Wi-Fi/MQTT──> Mosquitto
+                                              ├─> FastAPI → SQLite (+ML)
+                                              ├─> Telegraf → InfluxDB → Grafana
+                                              └─> Home Assistant
+Simulator (dev only) ──────────────────────────> Mosquitto   [same contract]
 ```
 
-## Hardware
+- [Hardware wiring](assets/diagrams/hardware.svg) · [MQTT data flow](assets/diagrams/mqtt-flow.svg)
+- [AI/ML pipeline](assets/diagrams/ml-pipeline.svg) · [Docker deployment](assets/diagrams/deployment.svg)
 
-ESP32 DevKit + Eastron **SDM120-Modbus** meter (primary) or PZEM-004T v3
-(driver included, map unverified). Optional SCT-013-050 for current-only
-monitoring — it cannot produce real kWh. All mains work requires a
-qualified electrician; see `docs/HARDWARE_SAFETY.md`.
+## Screenshots
 
-## Software stack
+| React — Overview | React — AI Intelligence |
+|---|---|
+| ![Overview](assets/screenshots/react-overview.png) | ![Intelligence](assets/screenshots/react-intelligence.png) |
 
-- **Firmware**: PlatformIO, Arduino framework, PubSubClient, ArduinoJson,
-  ModbusMaster — modular managers (Wi-Fi, Modbus, meter HAL, MQTT, OTA,
-  telemetry).
-- **Backend**: Python 3.11+, FastAPI, Pydantic v2, SQLite (stdlib),
-  optional paho-mqtt consumer and InfluxDB writer.
-- **Infrastructure**: Docker Compose — Mosquitto, InfluxDB, Telegraf,
-  Grafana with staged startup profiles.
-- **Frontend**: React 18 + TypeScript + Vite (no chart library — custom
-  SVG), vitest component/API tests.
-- **ML**: scikit-learn HistGradientBoosting + statistical rules (no
-  TensorFlow/PyTorch).
+| React — Devices | Grafana dashboard |
+|---|---|
+| ![Devices](assets/screenshots/react-devices.png) | ![Grafana](assets/screenshots/grafana-dashboard.png) |
 
-## Working principle
+| FastAPI Swagger | Mosquitto/Grafana login |
+|---|---|
+| ![Swagger](assets/screenshots/fastapi-swagger.png) | ![Grafana login](assets/screenshots/grafana-login.png) |
 
-The ESP32 polls the meter over Modbus RTU at a fixed interval, decodes
-IEEE-754 float registers per the meter's documented map, validates the
-values for plausibility, and publishes only measured fields as JSON to
-`home/energy/v1/main`. Communication failures produce a `degraded` status
-— never fake zeros. The backend validates payloads against the schema and
-stores them; Grafana visualises the InfluxDB time-series.
+*Home Assistant entity dashboard screenshot not captured — instance
+requires interactive login; see `HARDWARE_VALIDATION_CHECKLIST.md`.
+Simulator data is shown — it is not physical meter data.*
 
-## Current implementation status
+## Hardware BOM
 
-Phases 1–4 implemented: firmware (compiles, hardware-unverified),
-FastAPI backend (**59 passing tests**), MQTT simulator, Mosquitto +
-InfluxDB + Telegraf + Grafana verified live, Home Assistant MQTT
-integration verified live, ML endpoints with honest data gating, and a
-React dashboard (`frontend/`, **12 frontend tests passing**).
-Details: `PROJECT_STATUS.md`.
+| Item | Role |
+|---|---|
+| ESP32 DevKit | controller (Wi-Fi, UART2, OTA) |
+| Eastron SDM120-Modbus | true-energy meter (primary) |
+| Isolated RS-485 transceiver | galvanic isolation to mains side |
+| USB 5 V supply, enclosure, wiring | ESP32 power & mechanical |
+
+**All mains work requires a qualified electrician.** See
+`docs/HARDWARE_SAFETY.md` and `HARDWARE_VALIDATION_CHECKLIST.md`.
 
 ## Quick start
 
 ```powershell
-copy .env.example .env            # fill secrets
-cd backend; py -m pip install -r requirements.txt; py -m pytest tests -q
-docker compose --profile infra --profile monitoring up -d   # broker+db+telegraf+grafana
-# Grafana: http://localhost:3101   (creds in .env)
+# 1. Infrastructure (broker + time-series + dashboards)
+copy .env.example .env            # fill in secrets
+docker compose --profile infra --profile monitoring up -d
+# Grafana → http://localhost:3101 (creds in .env)
 
-# React dashboard (separate terminal):
-cd frontend; copy .env.example .env
-npm install; npm run dev          # http://localhost:5173 -> proxies to :8010
+# 2. Backend API
+cd backend; py -m pip install -r requirements.txt
+py -m uvicorn app.main:app --port 8010
+# Swagger → http://127.0.0.1:8010/docs
 
-# backend API (separate terminal):
-cd backend; py -m uvicorn app.main:app --port 8010
-py scripts\simulate_telemetry.py --broker localhost --port 1884 --username energy_node --password <pw>
+# 3. React dashboard
+cd frontend; copy .env.example .env; npm install; npm run dev
+# → http://localhost:5173 (proxies /api + /health to :8010)
+
+# 4. Simulated telemetry (no hardware needed)
+py scripts\simulate_telemetry.py --broker localhost --port 1884 `
+    --username energy_node --password <pw> --interval 2
 ```
 
-Full guide: `docs/DEVELOPMENT_SETUP.md`.
+### MQTT configuration
 
-## Future scope
+Plain MQTT on host port **1884** (container 1883); **TLS on 8886**
+(container 8883, verified). Generate certs once:
+`.\scripts\setup-mqtt-tls.ps1` — certs are git-ignored.
+ESP32 TLS client support is pending firmware work; plain MQTT is
+intended for trusted LAN only.
 
-- Physical hardware validation & calibration (firmware compiles; no
-  physical meter/ESP32 tested yet)
-- MQTT-TLS, OTA image signing, SDM630 three-phase support
-- Demand-response automation, tariff-aware recommendations
+### Home Assistant
+
+Standalone container (not in compose — heavy/optional). Packages in
+`home-assistant/packages/` provide 11 MQTT entities + 2 automations;
+verified live. See `home-assistant/README.md`.
+
+## AI/ML explanation
+
+- Pipeline: SQLite → dedupe/bounds-check → **hourly resample**
+  (`mean(real_power_w)/1000` = kWh per hour). Missing hours stay NaN —
+  **never treated as zero consumption**.
+- Forecast tiers by history: `<48 h` insufficient · `48–335 h`
+  seasonal-naive · `≥336 h` (14 days) HistGradientBoosting on cyclic
+  time + lag/rolling features.
+- Evaluation: chronological 70/15/15 split; MAE/RMSE/R² computed **only
+  on the held-out test split** and persisted with the model artifact.
+- Anomalies: robust IQR fences for high consumption, sudden change,
+  nighttime usage; stale telemetry flagged as a **communication** issue,
+  never an energy anomaly.
+- **Data requirement**: reliable ML needs ~14 days of continuous
+  telemetry. Current dataset ≈ 1.7 h of simulator data → endpoints
+  honestly report `insufficient_data`.
+
+## API endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | backend liveness |
+| `GET /api/v1/devices` | registered devices + status |
+| `GET /api/v1/energy/latest` | newest reading per device |
+| `GET /api/v1/energy/timeseries` | chart history (stored rows only) |
+| `GET /api/v1/energy/summary` | aggregate stats |
+| `GET /api/v1/ml/readiness` | data-volume/sufficiency verdict |
+| `GET /api/v1/ml/forecast` | 24 h forecast or `insufficient_data` |
+| `GET /api/v1/ml/anomalies` | anomaly list w/ expected ranges |
+| `GET /api/v1/ml/insights` | rule-based recommendations |
+| `GET /api/v1/ml/model` | trained-model test metrics |
+
+## Security considerations
+
+- Secrets only via `.env` / `secrets.h` / `mosquitto.passwd` / certs —
+  all git-ignored; scans clean on every commit.
+- MQTT: auth + ACLs + LWT; TLS listener verified (server-side).
+- OTA: **password auth only — firmware images are NOT signed**; treat
+  as trusted-LAN development feature (see `docs/SECURITY.md`).
+- Backend/frontend hold no MQTT or InfluxDB credentials.
+
+## Testing
+
+| Suite | Result |
+|---|---|
+| Backend pytest | **59/59** (schema, ingestion, ML, leakage, API) |
+| Frontend vitest | **12/12** (API client, components, states) |
+| Firmware `pio run` | builds — RAM 15.8 %, flash 62.6 % |
+| Live integration | MQTT→SQLite→API, Telegraf→InfluxDB→Grafana, HA entities/automations, TLS pub/sub, backup verify — all verified |
+
+See `FINAL_ACCEPTANCE_TESTS.md` for the full executed/pending matrix.
+
+## Limitations & pending hardware validation
+
+- **No physical hardware has been tested** — firmware compiles but has
+  never run on an ESP32; SDM120 register decoding is doc-verified only.
+- ML accuracy on real household data is unproven (needs ~14 days).
+- OTA is unsigned; no rollback/A-B partitions.
+- **ADS1115 is not suitable for billing-grade true energy** in this
+  design (muxed ADC, no simultaneous V/I) — see `docs/MULTI_CIRCUIT.md`.
+- Single device focus; multi-circuit is designed, not implemented.
+- Plain HTTP backend (no TLS) — intended for LAN/trusted networks.
+
+## Future improvements
+
+Physical validation & calibration → ESP32 MQTT-TLS client → signed OTA
+(ESP-IDF secure boot) → second circuit (SDM120/SDM630) → Isolation
+Forest when data volume suffices → tariff-aware savings →
+demand-response automation.
+
+## Documentation
+
+`docs/` — architecture, hardware requirements/safety, firmware,
+Modbus config, MQTT protocol, telemetry schema, database design,
+development setup, deployment, security, multi-circuit analysis,
+ML pipeline. Root — audit docs (`ORIGINAL_REQUIREMENTS_MATRIX.md`,
+`REMAINING_WORK.md`, `HARDWARE_VALIDATION_CHECKLIST.md`,
+`FINAL_ACCEPTANCE_TESTS.md`), `PROJECT_STATUS.md`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

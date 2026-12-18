@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#4da3ff"/></marker>
+    <marker id="arrg" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#8b96ad"/></marker>
+    <style>
+      .box{fill:#171e2e;stroke:#2a3550;stroke-width:1.5;rx:10}
+      .box2{fill:#1d2639;stroke:#3a4a6e;stroke-width:1.5}
+      .t{fill:#e6ebf5;font-size:14px;font-weight:600}
+      .s{fill:#8b96ad;font-size:11.5px}
+      .edge{stroke:#4da3ff;stroke-width:1.6;fill:none}
+      .edgeg{stroke:#8b96ad;stroke-width:1.4;fill:none;stroke-dasharray:5,4}
+      .lbl{fill:#4da3ff;font-size:11px}
+      .title{fill:#e6ebf5;font-size:20px;font-weight:700}
+      .grp{fill:none;stroke:#2a3550;stroke-dasharray:4,4}
+    </style>
+  </defs>
+  <rect width="1400" height="760" fill="#0f1420"/>
+  <text x="30" y="40" class="title">Smart Home Energy Monitoring System — Overall Architecture</text>
+
+  <!-- Physical layer -->
+  <rect x="30" y="80" width="1340" height="120" class="grp" rx="10"/>
+  <text x="45" y="102" class="s" fill="#4da3ff">PHYSICAL LAYER (mains — qualified electrician only)</text>
+  <rect x="60" y="118" width="240" height="64" class="box" rx="10"/>
+  <text x="180" y="145" text-anchor="middle" class="t">SDM120 Modbus</text>
+  <text x="180" y="163" text-anchor="middle" class="s">true-energy meter · V/I/P/PF/freq/kWh</text>
+  <rect x="360" y="118" width="240" height="64" class="box" rx="10"/>
+  <text x="480" y="145" text-anchor="middle" class="t">Isolated RS-485</text>
+  <text x="480" y="163" text-anchor="middle" class="s">Modbus RTU · FC04 float32 ABCD</text>
+  <rect x="660" y="118" width="220" height="64" class="box2" rx="10"/>
+  <text x="770" y="145" text-anchor="middle" class="t">ESP32 DevKit</text>
+  <text x="770" y="163" text-anchor="middle" class="s">firmware: Wi-Fi · MQTT · OTA · telemetry</text>
+  <text x="1050" y="150" class="s">Optional future: SDM630 (3-phase), 2nd circuit</text>
+  <path d="M300,150 L355,150" class="edge" marker-end="url(#arr)"/>
+  <path d="M600,150 L655,150" class="edge" marker-end="url(#arr)"/>
+
+  <!-- Transport -->
+  <rect x="660" y="250" width="220" height="60" class="box" rx="10"/>
+  <text x="770" y="275" text-anchor="middle" class="t">Mosquitto MQTT</text>
+  <text x="770" y="293" text-anchor="middle" class="s">auth + ACL + LWT · TLS :8883 verified</text>
+  <path d="M770,182 L770,245" class="edge" marker-end="url(#arr)"/>
+  <text x="782" y="218" class="lbl">Wi-Fi · home/energy/v1/*</text>
+
+  <!-- Simulator (separate, honest) -->
+  <rect x="60" y="250" width="240" height="60" class="box2" rx="10" stroke-dasharray="6,4"/>
+  <text x="180" y="275" text-anchor="middle" class="t">Telemetry Simulator</text>
+  <text x="180" y="293" text-anchor="middle" class="s">scripts/simulate_telemetry.py — NOT real meter data</text>
+  <path d="M300,280 L655,280" class="edgeg" marker-end="url(#arrg)"/>
+  <text x="420" y="272" class="s" fill="#8b96ad">same MQTT contract (dev only)</text>
+
+  <!-- Consumers -->
+  <rect x="30" y="380" width="1340" height="200" class="grp" rx="10"/>
+  <text x="45" y="402" class="s" fill="#4da3ff">CONSUMERS</text>
+
+  <rect x="60" y="425" width="300" height="120" class="box" rx="10"/>
+  <text x="210" y="450" text-anchor="middle" class="t">FastAPI Backend</text>
+  <text x="210" y="470" text-anchor="middle" class="s">Pydantic validation → SQLite (system of record)</text>
+  <text x="210" y="488" text-anchor="middle" class="s">REST /api/v1/* + /api/v1/ml/* + /health</text>
+  <text x="210" y="506" text-anchor="middle" class="s">ML: forecast · anomalies · insights · readiness</text>
+  <text x="210" y="524" text-anchor="middle" class="s">backup_energy.py → backups/ (sha256)</text>
+
+  <rect x="400" y="425" width="280" height="120" class="box" rx="10"/>
+  <text x="540" y="450" text-anchor="middle" class="t">React Dashboard</text>
+  <text x="540" y="470" text-anchor="middle" class="s">Overview · AI Intelligence · Devices</text>
+  <text x="540" y="488" text-anchor="middle" class="s">Vite + TS · vitest · honest empty states</text>
+  <text x="540" y="506" text-anchor="middle" class="s">consumes REST API only — no secrets</text>
+
+  <rect x="720" y="425" width="290" height="120" class="box" rx="10"/>
+  <text x="865" y="450" text-anchor="middle" class="t">Telegraf → InfluxDB → Grafana</text>
+  <text x="865" y="470" text-anchor="middle" class="s">sole Influx writer · Flux dashboards</text>
+  <text x="865" y="488" text-anchor="middle" class="s">11 panels · device/time filters · honest gaps</text>
+  <text x="865" y="506" text-anchor="middle" class="s">docker profiles: infra / monitoring</text>
+
+  <rect x="1050" y="425" width="290" height="120" class="box" rx="10"/>
+  <text x="1195" y="450" text-anchor="middle" class="t">Home Assistant</text>
+  <text x="1195" y="470" text-anchor="middle" class="s">11 MQTT entities · expire_after=120</text>
+  <text x="1195" y="488" text-anchor="middle" class="s">high-consumption + offline automations</text>
+  <text x="1195" y="506" text-anchor="middle" class="s">verified live 2026.12.2</text>
+
+  <path d="M770,310 L210,420" class="edge" marker-end="url(#arr)"/>
+  <path d="M770,310 L540,420" class="edge" marker-end="url(#arr)"/>
+  <path d="M770,310 L865,420" class="edge" marker-end="url(#arr)"/>
+  <path d="M770,310 L1195,420" class="edge" marker-end="url(#arr)"/>
+  <text x="330" y="330" class="lbl">paho subscribe</text>
+  <text x="560" y="345" class="lbl">REST (poll)</text>
+  <text x="930" y="330" class="lbl">MQTT subscribe</text>
+  <text x="1090" y="360" class="lbl">MQTT subscribe</text>
+
+  <text x="30" y="720" class="s">Honesty rules: missing data ≠ zero · cumulative kWh ≠ interval energy · simulator labelled separately · no secrets in repo</text>
+</svg>

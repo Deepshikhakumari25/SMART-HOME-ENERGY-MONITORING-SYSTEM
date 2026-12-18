@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="560" viewBox="0 0 1300 560" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr3" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#4da3ff"/></marker>
+    <style>
+      .box{fill:#171e2e;stroke:#2a3550;stroke-width:1.5}
+      .t{fill:#e6ebf5;font-size:14px;font-weight:600}
+      .s{fill:#8b96ad;font-size:11.5px}
+      .e{stroke:#4da3ff;stroke-width:1.6;fill:none}
+      .eg{stroke:#8b96ad;stroke-width:1.3;fill:none;stroke-dasharray:5,4}
+      .title{fill:#e6ebf5;font-size:20px;font-weight:700}
+      .topic{fill:#4da3ff;font-size:11px;font-family:Consolas,monospace}
+    </style>
+  </defs>
+  <rect width="1300" height="560" fill="#0f1420"/>
+  <text x="30" y="40" class="title">MQTT Data Flow — versioned contract v1.0</text>
+
+  <!-- Nodes -->
+  <rect x="40" y="120" width="200" height="80" class="box" rx="10"/>
+  <text x="140" y="152" text-anchor="middle" class="t">ESP32 / Simulator</text>
+  <text x="140" y="172" text-anchor="middle" class="s">publisher</text>
+
+  <rect x="330" y="120" width="220" height="80" class="box" rx="10"/>
+  <text x="440" y="148" text-anchor="middle" class="t">Mosquitto Broker</text>
+  <text x="440" y="168" text-anchor="middle" class="s">auth · ACL · LWT · TLS:8883</text>
+
+  <rect x="650" y="70" width="240" height="70" class="box" rx="10"/>
+  <text x="770" y="98" text-anchor="middle" class="t">FastAPI Backend</text>
+  <text x="770" y="118" text-anchor="middle" class="s">Pydantic → SQLite</text>
+
+  <rect x="650" y="180" width="240" height="70" class="box" rx="10"/>
+  <text x="770" y="208" text-anchor="middle" class="t">Telegraf</text>
+  <text x="770" y="228" text-anchor="middle" class="s">sole InfluxDB writer</text>
+
+  <rect x="650" y="290" width="240" height="70" class="box" rx="10"/>
+  <text x="770" y="318" text-anchor="middle" class="t">Home Assistant</text>
+  <text x="770" y="338" text-anchor="middle" class="s">11 entities + automations</text>
+
+  <rect x="990" y="180" width="270" height="70" class="box" rx="10"/>
+  <text x="1125" y="208" text-anchor="middle" class="t">InfluxDB → Grafana</text>
+  <text x="1125" y="228" text-anchor="middle" class="s">time-series · dashboards</text>
+
+  <!-- flows -->
+  <path d="M240,160 L325,160" class="e" marker-end="url(#arr3)"/>
+  <text x="255" y="150" class="topic">home/energy/v1/main</text>
+  <path d="M240,175 L325,175" class="eg" marker-end="url(#arr3)"/>
+  <text x="255" y="192" class="topic" fill="#8b96ad">.../node1/status (retained)</text>
+
+  <path d="M550,150 C600,140 610,110 645,105" class="e" marker-end="url(#arr3)"/>
+  <path d="M550,170 C600,180 610,210 645,215" class="e" marker-end="url(#arr3)"/>
+  <path d="M550,180 C600,240 610,300 645,320" class="e" marker-end="url(#arr3)"/>
+
+  <path d="M890,215 L985,215" class="e" marker-end="url(#arr3)"/>
+
+  <!-- payload schema -->
+  <rect x="40" y="300" width="540" height="220" class="box" rx="10"/>
+  <text x="60" y="330" class="t">Telemetry payload (schema_version 1.0)</text>
+  <text x="60" y="356" class="topic">{"device_id","timestamp","schema_version","firmware_version","meter_driver","measurement_status","voltage","current","real_power","apparent_power","power_factor","frequency","energy_kwh","uptime","meter_errors"?}</text>
+  <text x="60" y="385" class="s">• real_power = W (active) · apparent_power = VA — never mixed</text>
+  <text x="60" y="405" class="s">• energy_kwh = cumulative meter register — NOT interval use</text>
+  <text x="60" y="425" class="s">• degraded status omits fields — never publishes fake zeros</text>
+  <text x="60" y="445" class="s">• LWT: retained "offline" on ungraceful disconnect</text>
+  <text x="60" y="475" class="s" fill="#4da3ff">Backend is system of record (SQLite). Telegraf is sole Influx writer — no double-write.</text>
+
+  <text x="620" y="530" class="s">Auth: per-user ACLs (energy_node pub/sub own topics only). TLS listener :8883 verified; plain :1883 LAN-only.</text>
+</svg>

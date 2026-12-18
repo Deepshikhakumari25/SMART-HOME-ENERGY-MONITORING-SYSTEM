@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#4da3ff"/></marker>
+    <style>
+      .box{fill:#171e2e;stroke:#2a3550;stroke-width:1.5}
+      .box2{fill:#1d2639;stroke:#3a4a6e;stroke-width:1.5}
+      .t{fill:#e6ebf5;font-size:14px;font-weight:600}
+      .s{fill:#8b96ad;font-size:11.5px}
+      .e{stroke:#4da3ff;stroke-width:1.6;fill:none}
+      .title{fill:#e6ebf5;font-size=20px;font-weight:700}
+      .title{fill:#e6ebf5;font-size:20px;font-weight:700}
+      .warn{fill:#f0b429;font-size:11.5px}
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#0f1420"/>
+  <text x="30" y="40" class="title" font-size="20" font-weight="700" fill="#e6ebf5">Hardware Architecture — ESP32 + SDM120 (conceptual; physical validation PENDING)</text>
+
+  <!-- Mains side -->
+  <rect x="40" y="90" width="300" height="200" fill="none" stroke="#f0616d" stroke-width="1.5" stroke-dasharray="6,4" rx="10"/>
+  <text x="55" y="112" fill="#f0616d" font-size="12" font-weight="600">MAINS SIDE — ELECTRICIAN ONLY</text>
+  <rect x="70" y="140" width="240" height="60" class="box" rx="8"/>
+  <text x="190" y="165" text-anchor="middle" class="t">House mains</text>
+  <text x="190" y="183" text-anchor="middle" class="s">L / N / PE — do not touch</text>
+  <rect x="70" y="230" width="240" height="50" class="box" rx="8"/>
+  <text x="190" y="252" text-anchor="middle" class="t">SDM120 meter</text>
+  <text x="190" y="268" text-anchor="middle" class="s">CT clamp + voltage sense inside</text>
+  <path d="M190,200 L190,225" class="e" marker-end="url(#arr2)"/>
+
+  <!-- Isolated link -->
+  <rect x="420" y="140" width="200" height="80" class="box2" rx="8"/>
+  <text x="520" y="168" text-anchor="middle" class="t">Isolated RS-485</text>
+  <text x="520" y="186" text-anchor="middle" class="s">A / B / GND</text>
+  <text x="520" y="202" text-anchor="middle" class="s">galvanic isolation required</text>
+  <path d="M310,255 L415,180" class="e" marker-end="url(#arr2)"/>
+
+  <!-- ESP32 side -->
+  <rect x="700" y="80" width="460" height="330" fill="none" stroke="#2a3550" stroke-dasharray="4,4" rx="10"/>
+  <text x="715" y="102" fill="#4da3ff" font-size="12" font-weight="600">ESP32 DevKit (low-voltage side)</text>
+  <rect x="730" y="125" width="180" height="60" class="box" rx="8"/>
+  <text x="820" y="150" text-anchor="middle" class="t">UART2</text>
+  <text x="820" y="168" text-anchor="middle" class="s">RX=GPIO16 TX=GPIO17</text>
+  <rect x="950" y="125" width="180" height="60" class="box" rx="8"/>
+  <text x="1040" y="150" text-anchor="middle" class="t">Wi-Fi radio</text>
+  <text x="1040" y="168" text-anchor="middle" class="s">2.4 GHz → home LAN</text>
+  <path d="M620,180 L725,155" class="e" marker-end="url(#arr2)"/>
+  <path d="M910,155 L945,155" class="e" marker-end="url(#arr2)"/>
+
+  <rect x="730" y="230" width="400" height="150" class="box2" rx="8"/>
+  <text x="930" y="255" text-anchor="middle" class="t">Firmware modules</text>
+  <text x="930" y="278" text-anchor="middle" class="s">modbus_manager → meter_drivers (SDM120 / PZEM HAL)</text>
+  <text x="930" y="298" text-anchor="middle" class="s">telemetry_manager → JSON contract v1.0</text>
+  <text x="930" y="318" text-anchor="middle" class="s">mqtt_manager → auth + LWT + (TLS pending)</text>
+  <text x="930" y="338" text-anchor="middle" class="s">wifi_manager · ota_manager (password, unsigned)</text>
+  <text x="930" y="358" text-anchor="middle" class="s">energy_meter → plausibility checks, no fake zeros</text>
+  <path d="M820,185 L820,225" class="e" marker-end="url(#arr2)"/>
+  <path d="M1040,185 L1040,225" class="e" marker-end="url(#arr2)"/>
+
+  <!-- Power -->
+  <rect x="730" y="410" width="400" height="60" class="box" rx="8"/>
+  <text x="930" y="435" text-anchor="middle" class="t">Power: 5 V USB (phone charger)</text>
+  <text x="930" y="453" text-anchor="middle" class="s">ESP32 logic only — meter powered from mains</text>
+
+  <!-- BOM -->
+  <text x="40" y="460" fill="#e6ebf5" font-size="14" font-weight="700">Bill of Materials</text>
+  <rect x="40" y="480" width="560" height="110" class="box" rx="8"/>
+  <text x="60" y="505" class="s">• ESP32 DevKit — controller</text>
+  <text x="60" y="525" class="s">• Eastron SDM120-Modbus — true-energy meter (primary)</text>
+  <text x="60" y="545" class="s">• Isolated RS-485 transceiver — galvanic isolation</text>
+  <text x="60" y="565" class="s">• USB 5 V supply · enclosure · wiring — mains by electrician</text>
+
+  <text x="40" y="600" class="warn">⚠ Physical validation PENDING — compile-verified only. ADS1115 evaluated and rejected for billing-grade energy (see MULTI_CIRCUIT.md).</text>
+</svg>
