@@ -4,6 +4,7 @@ All secrets must come from environment variables - never hardcode them.
 """
 
 from functools import lru_cache
+from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -39,6 +40,15 @@ class Settings(BaseSettings):
     influx_org: str = "home"
     influx_bucket: str = "energy"
     influx_measurement: str = "energy_reading"
+
+    # ML / energy intelligence (Phase 3)
+    ml_model_dir: str = "./data/models"
+    ml_min_hours_model: int = 336      # 14 days of hourly data for ML model
+    ml_min_hours_baseline: int = 48    # 2 days for seasonal-naive baseline
+    ml_stale_seconds: int = 600        # telemetry older than this = stale
+    # Optional tariff for savings estimates - NEVER invented. If unset,
+    # recommendations report energy deltas only, no money estimates.
+    energy_price_per_kwh: Optional[float] = None
 
 
 @lru_cache

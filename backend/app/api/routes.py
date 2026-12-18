@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
+import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from ..database import Database, get_db
 from ..models.schemas import DeviceInfo, EnergySummary
+from ..models import ml_schemas
+from ..ml import anomalies as ml_anomalies
+from ..ml import data_pipeline, forecasting, recommendations
 
 log = logging.getLogger(__name__)
 
@@ -87,3 +93,149 @@ def energy_summary(
         avg_frequency_hz=result.get("avg_frequency_hz"),
         energy_delta_kwh=result.get("energy_delta_kwh"),
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 - ML / energy intelligence endpoints
+# ---------------------------------------------------------------------------
+
+def _settings(request: Request):
+    return request.app.state.settings
+
+
+def _hourly(request: Request, device_id: Optional[str]):
+    """Build the cleaned hourly series + report for a device."""
+    db = _get_db(request)
+    settings = _settings(request)
+    hourly, rep = data_pipeline.build_hourly_series(db, device_id=device_id)
+    return hourly, rep, db, settings
+
+
+@router.get("/ml/readiness", response_model=ml_schemas.ReadinessResponse)
+def ml_readiness(
+    request: Request,
+    device_id: Optional[str] = Query(default=None),
+):
+    """Data-readiness status: how much usable hourly history exists."""
+    hourly, rep, db, settings = _hourly(request, device_id)
+    last = db.latest_reading(device_id)
+    span_h = 0.0
+    if rep.first_ts and rep.last_ts:
+        try:
+            span_h = (pd.Timestamp(rep.last_ts) - pd.Timestamp(rep.first_ts)
+                      ).total_seconds() / 3600
+        except Exception:
+            span_h = 0.0
+    return ml_schemas.ReadinessResponse(
+        device_id=device_id,
+        raw_readings=rep.n_raw,
+        hourly_buckets=rep.n_hours_with_data,
+        hours_missing=rep.n_hours_missing,
+        coverage_ratio=round(rep.coverage_ratio, 4),
+        last_received_at=rep.last_ts,
+        data_span_hours=round(span_h, 2),
+        sufficient_for_baseline=rep.n_hours_with_data
+        >= forecasting.MIN_HOURS_BASELINE,
+        sufficient_for_model=settings.ml_min_hours_model,
+        ready_for_ml_model=rep.n_hours_with_data >= settings.ml_min_hours_model,
+        notes=rep.notes,
+    )
+
+
+@router.get("/ml/forecast", response_model=ml_schemas.ForecastResponse)
+def ml_forecast(
+    request: Request,
+    device_id: Optional[str] = Query(default=None),
+    horizon: int = Query(default=24, ge=1, le=168),
+    retrain: bool = Query(default=True),
+):
+    """Next-N-hours energy forecast. Returns status=insufficient_data with
+    an honest note when history is too short - never fabricated points."""
+    hourly, rep, db, settings = _hourly(request, device_id)
+    res = forecasting.forecast(
+        hourly, horizon=horizon,
+        model_dir=settings.ml_model_dir,
+        device_id=device_id or "all",
+        retrain=retrain)
+    res.available_hours = rep.n_hours_with_data
+    return res
+
+
+@router.get("/ml/anomalies", response_model=ml_schemas.AnomalyListResponse)
+def ml_anomalies_endpoint(
+    request: Request,
+    device_id: Optional[str] = Query(default=None),
+    hours: int = Query(default=168, ge=1, le=24 * 365),
+):
+    """Anomaly list over the last `hours` of hourly buckets."""
+    hourly, rep, db, settings = _hourly(request, device_id)
+    if not hourly.empty:
+        cutoff = hourly.index[-1] - pd.Timedelta(hours=hours)
+        hourly = hourly[hourly.index >= cutoff]
+    last = db.latest_reading(device_id)
+    last_ts = None
+    if last and last.get("received_at"):
+        try:
+            last_ts = pd.Timestamp(last["received_at"]).to_pydatetime()
+        except Exception:
+            last_ts = None
+    found = ml_anomalies.detect_anomalies(
+        hourly, last_received_at=last_ts,
+        stale_seconds=settings.ml_stale_seconds)
+    items = [a.to_dict() for a in found]
+    return ml_schemas.AnomalyListResponse(
+        count=len(items),
+        communication_issues=sum(1 for a in items
+                                if a["is_communication_issue"]),
+        energy_anomalies=sum(1 for a in items
+                             if not a["is_communication_issue"]),
+        anomalies=items,
+    )
+
+
+@router.get("/ml/insights", response_model=ml_schemas.InsightsResponse)
+def ml_insights(
+    request: Request,
+    device_id: Optional[str] = Query(default=None),
+):
+    """Rule-based energy insights/recommendations."""
+    hourly, rep, db, settings = _hourly(request, device_id)
+    last = db.latest_reading(device_id)
+    last_ts = None
+    if last and last.get("received_at"):
+        try:
+            last_ts = pd.Timestamp(last["received_at"]).to_pydatetime()
+        except Exception:
+            last_ts = None
+    anoms = [a.to_dict() for a in ml_anomalies.detect_anomalies(
+        hourly, last_received_at=last_ts,
+        stale_seconds=settings.ml_stale_seconds)]
+    items = recommendations.generate_insights(
+        hourly, anoms, price_per_kwh=settings.energy_price_per_kwh)
+    return ml_schemas.InsightsResponse(count=len(items), insights=items)
+
+
+@router.get("/ml/model", response_model=ml_schemas.ModelPerformance)
+def ml_model(request: Request,
+             device_id: Optional[str] = Query(default="all")):
+    """Trained-model performance on the held-out chronological test split."""
+    settings = _settings(request)
+    hourly, rep, db, _ = _hourly(request, None if device_id == "all"
+                                 else device_id)
+    dev = device_id or "all"
+    metrics_path = (Path(settings.ml_model_dir)
+                    / f"energy_forecast_{dev}_metrics.json")
+    artifact = (Path(settings.ml_model_dir)
+                / f"energy_forecast_{dev}.joblib")
+    if metrics_path.exists():
+        data = json.loads(metrics_path.read_text())
+        return ml_schemas.ModelPerformance(
+            available=True, model=data.get("model"),
+            trained_at=data.get("trained_at"), metrics=data,
+            artifact_path=str(artifact))
+    return ml_schemas.ModelPerformance(
+        available=False,
+        note=(f"No trained model for {dev!r}. Models train automatically "
+              "when >= "
+              f"{settings.ml_min_hours_model} hourly buckets exist; call "
+              "/ml/forecast to trigger training."))

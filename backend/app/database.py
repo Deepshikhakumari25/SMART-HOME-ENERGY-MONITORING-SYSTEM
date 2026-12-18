@@ -153,6 +153,24 @@ class Database:
             d["last_seen"] = r["last_seen"]
         return list(devices.values())
 
+    def fetch_readings(
+        self,
+        device_id: Optional[str] = None,
+        limit: Optional[int] = None,
+    ) -> list[dict]:
+        """Return stored readings oldest-first (for ML pipelines)."""
+        sql = "SELECT * FROM readings"
+        params: list = []
+        if device_id:
+            sql += " WHERE device_id = ?"
+            params.append(device_id)
+        sql += " ORDER BY received_at ASC, id ASC"
+        if limit:
+            sql += " LIMIT ?"
+            params.append(limit)
+        with self._connect() as conn:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
     def summary(
         self,
         device_id: str,

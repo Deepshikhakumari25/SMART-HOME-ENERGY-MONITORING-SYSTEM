@@ -10,3 +10,8 @@ pytest-asyncio==1.5.0
 paho-mqtt==2.1.0
 # Optional InfluxDB time-series writer
 influxdb-client==1.50.0
+# Phase 3 ML (lightweight scikit-learn stack - no TF/PyTorch)
+scikit-learn==1.9.1
+pandas==3.0.3
+numpy==2.5.1
+joblib==1.6.0

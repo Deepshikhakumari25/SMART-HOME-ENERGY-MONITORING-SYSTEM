@@ -1,4 +1,34 @@
-# Project Status — Phase 2 (in progress)
+# Project Status — Phase 3: AI Energy Intelligence
+
+## Phase 3A–3E — IMPLEMENTED + TESTED (2026-12-18)
+
+New package `backend/app/ml/` (data_pipeline, forecasting, anomalies,
+recommendations) + `models/ml_schemas.py` + 5 endpoints under `/api/v1/ml/`.
+
+- **Data pipeline**: SQLite readings → dedupe/bounds-check → hourly
+  resample (mean W → kWh). Missing hours = NaN, never zero. Verified live:
+  611 raw readings → 3 hourly buckets → honest `insufficient_data`.
+- **Forecasting**: seasonal-naive baseline (≥48h) + HistGradientBoosting
+  (≥336h), cyclic time + lag/rolling features, chronological 70/15/15
+  split, MAE/RMSE/R² on held-out test only, joblib artifacts in
+  git-ignored `data/models/`.
+- **Anomalies**: robust IQR fences for high consumption, sudden change,
+  nighttime usage + stale-telemetry flagged as communication issue.
+- **Insights**: rule-based recommendations; cost estimates ONLY with
+  configured `ENERGY_PRICE_PER_KWH` (never invented).
+- **Tests**: 57/57 pass (30 prior + 27 new: pipeline, leakage, splits,
+  insufficient-data, invalid telemetry, API).
+- **Live API verified** on real DB: readiness/forecast/anomalies/insights/
+  model all return honest responses.
+
+Caveats: only ~1.7h of real (simulated) telemetry exists — ML model has
+NOT trained on real data; metrics in tests are from synthetic fixtures.
+IsolationForest deferred until ≥~1000 hourly points. sklearn 1.9.1/pandas/
+joblib declared in requirements.txt.
+
+---
+
+# Phase 2 (verified)
 
 ## Phase 2A — Telegraf + InfluxDB: VERIFIED
 
