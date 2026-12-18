@@ -33,6 +33,8 @@ private:
 
   char _ssid[64];
   char _password[64];
+  mutable String _ipCache;
+  mutable String _ssidCache;
   bool _connecting;
   unsigned long _connectStartMs;
   unsigned long _lastAttemptMs;

@@ -1,4 +1,61 @@
-# Project Status — Phase 1 Runtime Verification
+# Project Status — Phase 1.5: Git + Firmware Compilation
+
+_Verified: 2026-12-18 on Windows (Docker Desktop, Python 3.14.6,
+PlatformIO Core 6.2.0)._
+
+## Git initialization
+
+- `git init -b main` — repository created at project root.
+- Initial commit: **`e20673a`** — "Phase 1: project foundation, firmware,
+  backend, and verified runtime" (61 files).
+- Staging reviewed before commit: no `.env`, `secrets.h`, `mosquitto.passwd`,
+  `__pycache__`, `.pio/`, `data/`, or credential literals staged.
+- `.gitignore` covers env files, secrets, venvs, PlatformIO build dirs,
+  Docker volumes, DBs, logs, OS/IDE files. Nested ignore covers
+  `mosquitto.passwd`.
+- Secret scan of staged diff: clean (only variable names like
+  `$MQTT_PASSWORD`, no literals).
+
+## PlatformIO / firmware compilation
+
+- PlatformIO Core **6.2.0** installed via `py -m pip install platformio`
+  (safe user-level install; `pio` shim not on PATH — use
+  `py -m platformio run`).
+- `platformio.ini`: espressif32@6.5.0, esp32dev, Arduino framework.
+- **`pio run` SUCCEEDED** — `firmware.bin` produced; RAM 15.8%,
+  Flash 62.6% (820,361 / 1,310,720 bytes).
+
+### Genuine compile errors found and fixed
+
+1. `SoftwareSerial.h` missing — ESP32 Arduino core has no SoftwareSerial;
+   switched `modbus_manager` to `HardwareSerial Serial2` (UART2, RX16/TX17).
+2. `ArduinoOTA.setUsername()` does not exist on ESP32 Arduino core —
+   removed; password-only auth retained (documented limitation).
+3. ModbusMaster 2.0.1 API: `begin(slaveId, stream)` arg order; no runtime
+   timeout setter (library constant 2000 ms used).
+4. Dangling-pointer warnings in `wifi_manager` (`String::c_str()` of
+   temporaries) — fixed with cached mutable Strings.
+
+## Regression verification
+
+- Backend tests: **30/30 PASS** (`py -m pytest backend/tests -q`).
+- Running services untouched: `energy-mosquitto` + `energy-influxdb`
+  healthy; backend API responding on :8010.
+
+## Remaining hardware validation tasks
+
+- Flash `firmware/.pio/build/esp32dev/firmware.bin` to a physical ESP32
+  (`py -m platformio run -t upload`) and verify serial boot + Wi-Fi +
+  MQTT connect against the live broker.
+- Attach SDM120 via isolated RS-485; verify Modbus reads match the meter
+  display (voltage/current/power/energy_kwh).
+- Verify LWT offline status, OTA update + recovery, and physical-install
+  safety checklist in `docs/IMPLEMENTATION_STATUS.md`.
+- Telegraf/Grafana (`--profile monitoring`) still unverified live.
+
+---
+
+# Phase 1 Runtime Verification (previous)
 
 _Verified: 2026-12-18 on Windows (Docker Desktop, Python 3.14.6)._
 

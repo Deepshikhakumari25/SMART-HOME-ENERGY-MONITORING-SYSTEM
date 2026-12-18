@@ -55,11 +55,14 @@ bool WifiManager::isConnected() const {
 }
 
 const char* WifiManager::ipAddress() const {
-  return WiFi.localIP().toString().c_str();
+  // Cache the String - returning c_str() of a temporary would dangle.
+  _ipCache = WiFi.localIP().toString();
+  return _ipCache.c_str();
 }
 
 const char* WifiManager::ssid() const {
-  return WiFi.SSID().c_str();
+  _ssidCache = WiFi.SSID();
+  return _ssidCache.c_str();
 }
 
 void WifiManager::syncTime() {

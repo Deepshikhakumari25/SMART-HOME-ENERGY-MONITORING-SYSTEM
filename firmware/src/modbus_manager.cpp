@@ -2,13 +2,10 @@
 #include "config.h"
 
 #include <ModbusMaster.h>
-#include <SoftwareSerial.h>
 
-// ModbusManager owns a SoftwareSerial instance for the RS-485 UART.
-// On ESP32, HardwareSerial2 could be used instead; SoftwareSerial on
-// configurable pins keeps the design portable across DevKit revisions.
-
-static SoftwareSerial modbusSerial;
+// ESP32 Arduino core has no SoftwareSerial; UART2 (Serial2) is used with
+// remappable RX/TX pins, which suits the RS-485 transceiver wiring.
+static HardwareSerial modbusSerial(2);
 static ModbusMaster modbus;
 
 ModbusManager::ModbusManager()
@@ -19,13 +16,11 @@ ModbusManager::ModbusManager()
 bool ModbusManager::begin(int rxPin, int txPin, unsigned long baud, uint8_t slaveAddress) {
   _slaveAddress = slaveAddress;
 
-  modbusSerial.begin(baud, SERIAL_8N1, rxPin, txPin, false);
-  modbus.begin(&modbusSerial, slaveAddress);
-
-  // Timeouts: ModbusMaster default is generous; tighten for faster failure
-  // detection on a local RS-485 segment.
-  modbus.setTimeout(1000);   // max ms to wait for a slave response
-  modbus.setResponseTimeout(1000);
+  modbusSerial.begin(baud, SERIAL_8N1, rxPin, txPin);
+  // ModbusMaster 2.x API: slave id first, then the stream.
+  modbus.begin(slaveAddress, modbusSerial);
+  // Response timeout is the library constant ku16MBResponseTimeout (2000 ms);
+  // ModbusMaster 2.x exposes no runtime setter.
 
   _ready = true;
   return true;

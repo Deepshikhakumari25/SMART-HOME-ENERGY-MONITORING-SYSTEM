@@ -7,11 +7,10 @@ void OtaManager::begin() {
   ArduinoOTA.setHostname(OTA_HOSTNAME);
 
   // Password auth only - NOT signed firmware. See header comment.
+  // NOTE: ArduinoOTA on ESP32 Arduino core supports password only;
+  // there is no setUsername() API.
   if (strlen(OTA_PASSWORD) > 0) {
     ArduinoOTA.setPassword(OTA_PASSWORD);
-  }
-  if (strlen(OTA_USERNAME) > 0) {
-    ArduinoOTA.setUsername(OTA_USERNAME);
   }
 
   ArduinoOTA.onStart([]() {
