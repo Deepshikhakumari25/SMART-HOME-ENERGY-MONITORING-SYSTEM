@@ -302,11 +302,13 @@ def ml_demo_readiness():
 
 @router.get("/ml/demo/forecast", response_model=ml_schemas.ForecastResponse)
 def ml_demo_forecast(
+    request: Request,
     horizon: int = Query(default=24, ge=1, le=168),
 ):
     hourly = _demo_hourly()
     res = forecasting.forecast(
-        hourly, horizon=horizon, model_dir="./data/models",
+        hourly, horizon=horizon,
+        model_dir=_settings(request).ml_model_dir,
         device_id=demo_data.DEMO_DEVICE, retrain=True, persist=False,
         data_source=demo_data.DATA_SOURCE)
     res.available_hours = len(hourly)
@@ -352,11 +354,11 @@ def ml_demo_insights():
 
 
 @router.get("/ml/demo/model", response_model=ml_schemas.ModelPerformance)
-def ml_demo_model():
+def ml_demo_model(request: Request):
     hourly = _demo_hourly()
     metrics = forecasting.train_model(
-        hourly, "./data/models", device_id=demo_data.DEMO_DEVICE,
-        persist=False)
+        hourly, _settings(request).ml_model_dir,
+        device_id=demo_data.DEMO_DEVICE, persist=False)
     metrics.pop("_model", None)
     return ml_schemas.ModelPerformance(
         available=True, model=metrics.get("model"),

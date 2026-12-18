@@ -22,7 +22,8 @@ DATA_SOURCE = "synthetic_demo"
 
 
 def generate_demo_hourly(hours: int = DEMO_HOURS,
-                         seed: int = 42) -> pd.DataFrame:
+                         seed: int = 42,
+                         end: "pd.Timestamp | None" = None) -> pd.DataFrame:
     """Deterministic synthetic household series.
 
     Pattern: baseline ~0.35 kWh/h, morning peak ~07-09, evening peak
@@ -31,11 +32,26 @@ def generate_demo_hourly(hours: int = DEMO_HOURS,
       evening 19:00 (2 days ago) -> high_consumption spike (2.8 kWh)
       night   03:00 (3 days ago) -> nighttime_usage spike (1.9 kWh)
       evening 18:00 (4 days ago) -> sudden_change step up to 1.6 kWh x6h
+
+    Timestamps: exactly `hours` hourly buckets in UTC, ending at `end`
+    (default: current UTC hour, floored). `end` is injectable so tests
+    can pin the anchor and verify ordering/determinism exactly.
     """
+    hours = int(hours)
+    if hours < 1:
+        raise ValueError("hours must be >= 1")
     rng = np.random.default_rng(seed)
-    end = pd.Timestamp.now(tz="UTC").floor("h")
+    end = pd.Timestamp(end) if end is not None else \
+        pd.Timestamp.now(tz="UTC")
+    if end.tzinfo is None:
+        end = end.tz_localize("UTC")
+    else:
+        end = end.tz_convert("UTC")
+    end = end.floor("h")
     start = end - pd.Timedelta(hours=hours - 1)
     idx = pd.date_range(start=start, end=end, freq="1h")
+    if len(idx) != hours:  # defensive: never emit a partial/extra bucket
+        idx = pd.date_range(end=end, periods=hours, freq="1h")
 
     hour = idx.hour.values
     dow = idx.dayofweek.values

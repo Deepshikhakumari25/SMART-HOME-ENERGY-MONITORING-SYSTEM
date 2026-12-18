@@ -66,3 +66,52 @@ describe("api client", () => {
     expect(r.available_hours).toBe(3);
   });
 });
+
+describe("synthetic demo endpoints", () => {
+  it("demo forecast hits the isolated demo route", async () => {
+    mockFetch.mockImplementation(
+      jsonResponse({
+        status: "ok",
+        data_source: "synthetic_demo",
+        model_used: "hgb",
+        horizon_hours: 24,
+        points: [],
+        metrics: null,
+        required_hours: 336,
+        available_hours: 400,
+        notes: [],
+      }),
+    );
+    const r = await api.mlDemoForecast(24);
+    expect(r.data_source).toBe("synthetic_demo");
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toBe("/api/v1/ml/demo/forecast?horizon=24");
+    expect(url).not.toContain("/api/v1/ml/forecast");
+  });
+
+  it("demo anomalies/readiness/model hit demo routes only", async () => {
+    mockFetch.mockImplementation(jsonResponse({ count: 0, anomalies: [] }));
+    await api.mlDemoAnomalies(400);
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      "/api/v1/ml/demo/anomalies?hours=400",
+    );
+    mockFetch.mockImplementation(jsonResponse({ hourly_buckets: 400 }));
+    await api.mlDemoReadiness();
+    expect(mockFetch.mock.calls[1][0]).toBe("/api/v1/ml/demo/readiness");
+    mockFetch.mockImplementation(jsonResponse({ available: true }));
+    await api.mlDemoModel();
+    expect(mockFetch.mock.calls[2][0]).toBe("/api/v1/ml/demo/model");
+  });
+});
+
+describe("timestamp handling", () => {
+  it("parses UTC ISO forecast timestamps to the same instant", () => {
+    // backend emits "+00:00" offsets; charts convert via epoch ms
+    const a = new Date("2026-12-18T17:00:00+00:00").getTime();
+    const b = new Date("2026-12-18T17:00:00Z").getTime();
+    expect(a).toBe(b);
+    // consecutive hourly forecast points are exactly 3600000 ms apart
+    const c = new Date("2026-12-18T18:00:00+00:00").getTime();
+    expect(c - a).toBe(3600000);
+  });
+});
