@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "author": "Smart Home Energy Monitoring System",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "id": "node",
+      "type": "board-esp32-devkit-c-v4",
+      "top": -180,
+      "left": -160,
+      "attrs": {}
+    },
+    {
+      "id": "meter",
+      "type": "board-esp32-devkit-c-v4",
+      "top": 260,
+      "left": -160,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "node:TX", "$serialMonitor:RX", "", [] ],
+    [ "node:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "node:17", "meter:16", "green", [] ],
+    [ "node:16", "meter:17", "blue",  [] ],
+    [ "node:GND.1", "meter:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

@@ -9,8 +9,11 @@
 
 #include <Arduino.h>
 
-// Optional secrets header (never committed to version control)
-#if __has_include("secrets.h")
+// Optional secrets header (never committed to version control).
+// WOKWI_SIM builds (see [env:wokwi] in platformio.ini) deliberately skip
+// secrets.h so real credentials can never leak into the simulation build -
+// all values then come from -D build flags.
+#if __has_include("secrets.h") && !defined(WOKWI_SIM)
   #include "secrets.h"
 #endif
 

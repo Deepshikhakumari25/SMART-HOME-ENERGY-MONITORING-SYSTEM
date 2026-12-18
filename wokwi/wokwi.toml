@@ -1,0 +1,20 @@
+# Wokwi simulation for the Smart Home Energy Monitoring System.
+# Two ESP32 boards:
+#   node  - the REAL project firmware (PlatformIO env:wokwi build)
+#   meter - a minimal virtual Modbus RTU slave (wokwi/meter_slave)
+#
+# NOTE: multi-board simulation requires Wokwi for VS Code (>= 5.0) or
+# wokwi.com. wokwi-cli may only run the first board - see README.md.
+
+[wokwi]
+version = 1
+
+[[mcu]]
+part = 'node'
+firmware = '../firmware/.pio/build/wokwi/firmware.bin'
+elf = '../firmware/.pio/build/wokwi/firmware.elf'
+
+[[mcu]]
+part = 'meter'
+firmware = 'meter_slave/.pio/build/esp32dev/firmware.bin'
+elf = 'meter_slave/.pio/build/esp32dev/firmware.elf'
