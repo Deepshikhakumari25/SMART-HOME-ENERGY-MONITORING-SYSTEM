@@ -1,0 +1,116 @@
+# Smart Home Energy Monitoring System - Docker Compose
+#
+# STAGED STARTUP (limited RAM/disk on dev machine):
+#   Stage 1 - core infra only:
+#       docker compose --profile infra up -d
+#   Stage 2 - add monitoring stack:
+#       docker compose --profile monitoring up -d
+#
+# Do NOT run all services at once on low-resource machines.
+# Secrets come from .env (see .env.example) - never commit real values.
+
+name: energy-monitor
+
+services:
+  # ------------------------------------------------------------------
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: energy-mosquitto
+    profiles: ["infra"]
+    restart: unless-stopped
+    ports:
+      # Host port 1884 -> container 1883. 1883 is already bound by another
+      # project's broker on this machine; adjust if your host differs.
+      - "1884:1883"        # MQTT TCP - LAN only, auth required (see mosquitto.conf)
+      # - "9001:9001"      # MQTT over WebSockets (uncomment if needed)
+    volumes:
+      - ./infrastructure/mosquitto/config:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    environment:
+      MOSQUITTO_ADMIN_USER: ${MOSQUITTO_ADMIN_USER:-admin}
+      MOSQUITTO_ADMIN_PASSWORD: ${MOSQUITTO_ADMIN_PASSWORD:?Set MOSQUITTO_ADMIN_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h 127.0.0.1 -t healthcheck/probe -m ok -u \"$$MOSQUITTO_ADMIN_USER\" -P \"$$MOSQUITTO_ADMIN_PASSWORD\" >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks: [energy-net]
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: energy-influxdb
+    profiles: ["infra"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8086:8086"   # bound to localhost only
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+      - influxdb-config:/etc/influxdb2
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_INIT_USER:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_INIT_PASSWORD:?Set INFLUXDB_INIT_PASSWORD in .env}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-home}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-energy}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:?Set INFLUXDB_TOKEN in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8086/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    networks: [energy-net]
+
+  # ------------------------------------------------------------------
+  telegraf:
+    image: telegraf:1.31
+    container_name: energy-telegraf
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    volumes:
+      - ./infrastructure/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    environment:
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:?Set INFLUXDB_TOKEN in .env}
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-home}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-energy}
+      MQTT_USERNAME: ${MQTT_USERNAME:-energy_node}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Set MQTT_PASSWORD in .env}
+    networks: [energy-net]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: energy-grafana
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "3101:3000"        # host 3000/3001/3002 already in use on this machine
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [energy-net]
+
+networks:
+  energy-net:
+    driver: bridge
+
+volumes:
+  mosquitto-data:
+  mosquitto-log:
+  influxdb-data:
+  influxdb-config:
+  grafana-data:

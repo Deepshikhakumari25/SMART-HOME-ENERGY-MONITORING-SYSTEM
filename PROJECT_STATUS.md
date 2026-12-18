@@ -1,0 +1,81 @@
+# Project Status — Phase 1 Runtime Verification
+
+_Verified: 2026-12-18 on Windows (Docker Desktop, Python 3.14.6)._
+
+## Verified components (actually tested live)
+
+| Component | Result | Evidence |
+|---|---|---|
+| Backend unit tests | PASS — 30/30 | `py -m pytest backend/tests -q` |
+| FastAPI app import/startup | PASS | `/health` → `{"status":"ok"}` on :8010 |
+| Mosquitto container | PASS — healthy | auth required, ACLs enforced, pub/sub verified |
+| Mosquitto password file | PASS | 4 users (energy_node, energy_backend, telegraf, admin) |
+| InfluxDB container | PASS — healthy | `/health` → `status:pass`, bucket `energy` created |
+| Telemetry simulator → Mosquitto | PASS | retained status + 3 telemetry msgs received by subscriber |
+| Backend MQTT ingestion → SQLite | PASS | `/api/v1/energy/latest` returned real stored reading; `/summary` aggregates correct |
+| Backend → InfluxDB writer | PASS | Flux query returned `real_power_w` point with correct tags |
+| Docker Compose staged profiles | PASS | `infra` profile up; `monitoring` not yet started |
+| Secret hygiene | PASS | `.env`, `secrets.h`, `mosquitto.passwd` git-ignored; repo-wide secret scan clean; **note: workspace is not a git repo yet** |
+
+## Issues found and fixed during verification
+
+1. **Port conflicts** — host ports 1883/3000/3001/3002/3100 already bound by
+   other projects' containers. Fixed: Mosquitto `1884→1883`, Grafana
+   `3101→3000` in `docker-compose.yml`; docs/`.env.example` updated.
+2. **Mosquitto crash-loop** — `mosquitto.passwd` created mode 600 root;
+   broker runs as `mosquitto` user → `chmod 644` applied.
+3. **Mosquitto healthcheck failure** — `$SYS` topics aren't covered by ACL
+   `#`; switched healthcheck to `mosquitto_pub` probe.
+4. **InfluxDB healthcheck failure** — image has `curl`, not `wget`; fixed.
+5. **`setup-mosquitto.ps1` bug** — `mosquitto_passwd -c` truncated the file
+   per user; only first user survived. Fixed: `-c` only for first user.
+6. **Backend token env mismatch** — Settings expects `INFLUX_TOKEN`, compose
+   uses `INFLUXDB_TOKEN`; added `INFLUX_TOKEN` to `.env`/`.env.example`.
+7. **Misleading log** — Influx write exceptions were logged as "rejected
+   payload"; fan-out errors now logged separately in `mqtt_consumer.py`.
+8. **`.gitignore` gap** — added `secrets.h` pattern.
+
+## Failed / not verified components
+
+- **Firmware compilation** — PlatformIO CLI not installed; C++ is
+  API-reviewed only, never compiled.
+- **Firmware hardware behavior** — no ESP32/meter attached; nothing on the
+  Modbus/UART/Wi-Fi path has run.
+- **Telegraf + Grafana** — `monitoring` profile not started; configs
+  unverified against live stack.
+- **PZEM-004T v3 register map** — unverified per-unit.
+- **Home Assistant, frontend, ml/** — empty, Phase 2.
+
+## Pending components
+
+- `git init` + first commit (repo is not under version control yet)
+- PlatformIO install + `pio run` compile check
+- `docker compose --profile monitoring up -d` + Grafana dashboard check
+- Physical hardware test checklist (`docs/IMPLEMENTATION_STATUS.md`)
+- MQTT-TLS, OTA signing, SDM630 (Phase 2)
+
+## Exact commands for the next step
+
+```powershell
+# 1. Version control (first time only)
+git init; git add -A; git commit -m "Phase 1: foundation + verified runtime"
+
+# 2. Firmware compile check (requires: pip install platformio)
+cd firmware; pio run
+
+# 3. Monitoring stack (optional, staged - adds ~2 containers)
+cd ..; docker compose --profile monitoring up -d
+# Grafana: http://localhost:3101  (creds in .env)
+
+# 4. Live pipeline demo (broker + backend already running)
+# backend:  PYTHONPATH=backend py -m uvicorn app.main:app --port 8010
+# simulator:
+py scripts\simulate_telemetry.py --broker localhost --port 1884 `
+    --username energy_node --password <MQTT_PASSWORD from .env> --interval 2
+```
+
+## Currently running
+
+- `energy-mosquitto` (healthy, :1884), `energy-influxdb` (healthy, :8086)
+- Backend uvicorn on `127.0.0.1:8010` with MQTT ingestion + Influx writes on
+- DB: `./data/energy.db`

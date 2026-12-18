@@ -1,0 +1,23 @@
+# Mosquitto ACL - least privilege per user.
+# The password file (mosquitto.passwd) is generated at deploy time and is
+# git-ignored; see docs/DEVELOPMENT_SETUP.md.
+
+# energy_node: publish telemetry/status, read back its own topics
+user energy_node
+topic write home/energy/v1/main
+topic write home/energy/v1/node1/status
+topic read  home/energy/v1/main
+topic read  home/energy/v1/node1/status
+
+# backend: subscribe to telemetry/status topics, publish commands
+user energy_backend
+topic read  home/energy/v1/#
+topic write home/energy/v1/commands/#
+
+# telegraf: subscribe to all energy telemetry
+user telegraf
+topic read  home/energy/v1/#
+
+# admin: full access for administration/debugging
+user admin
+topic readwrite #

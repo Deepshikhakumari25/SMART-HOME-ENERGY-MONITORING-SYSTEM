@@ -1,0 +1,3 @@
+# Mosquitto password file and other generated secrets - NEVER commit.
+**/mosquitto.passwd
+*.pass.db
