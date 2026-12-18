@@ -1,3 +1,26 @@
+# Project Status — Phase 4 UI Polish
+
+## Phase 4 polish — VERIFIED (2026-12-18)
+
+- **3000 W chart mystery explained (not a bug)**: last-500-timeseries
+  window = 13:18–13:38 UTC, which is entirely the Phase-2 HA
+  high-consumption verification burst (real MQTT payloads with
+  real_power=3000 W — legitimately stored, not fabricated now). The
+  metric card shows the newest reading (~350 W, post-test). Historical
+  data was NOT modified. Mitigation: charts now display an explicit
+  "window" label (first→last timestamp + reading count) so context is
+  visible; x-axis time labels added.
+- **LineChart upgraded**: nice-number Y ticks + gridlines, first/mid/
+  last X time labels, hover tooltip (nearest point, value+unit+time),
+  dots for sparse series (<60 pts), gaps still render as gaps, null→"—".
+- **Cumulative energy**: verified honest — register sits at 12.0/12.5
+  kWh steps; subtitle clarifies "meter register (not interval use)".
+- **Responsive**: added ≤900 px (single-column charts, wrapped topbar)
+  and ≤760 px (metric grid, table scroll) rules; dark theme preserved.
+- **Tests**: frontend 12/12, backend 59/59, `tsc` clean, `vite build` OK.
+
+---
+
 # Project Status — Phase 4: Dashboard
 
 ## Phase 4A–4F — IMPLEMENTED + TESTED (2026-12-18)

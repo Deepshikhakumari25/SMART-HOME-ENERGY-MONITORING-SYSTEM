@@ -46,6 +46,17 @@ export default function Overview() {
     y: num(p.energy_kwh),
   }));
 
+  // honest window label: what time range the chart actually covers
+  const pts = series.data?.points ?? [];
+  const firstTs = pts.length ? pts[0].timestamp : null;
+  const lastTs = pts.length ? pts[pts.length - 1].timestamp : null;
+  const windowLabel =
+    firstTs && lastTs
+      ? `${new Date(firstTs).toLocaleString()} → ${new Date(
+          lastTs,
+        ).toLocaleString()} (${pts.length} readings)`
+      : null;
+
   return (
     <div className="page">
       <div className="toolbar">
@@ -102,6 +113,7 @@ export default function Overview() {
 
           <div className="chart-grid">
             <Card title="Real power" subtitle="W — active power">
+              {windowLabel && <div className="chart-window">{windowLabel}</div>}
               {series.loading ? (
                 <Loading label="Loading history…" />
               ) : series.error ? (
@@ -110,7 +122,8 @@ export default function Overview() {
                 <LineChart points={powerPoints} unit="W" formatY={(v) => v.toFixed(0)} />
               )}
             </Card>
-            <Card title="Cumulative energy" subtitle="kWh — meter register">
+            <Card title="Cumulative energy" subtitle="kWh — meter register (not interval use)">
+              {windowLabel && <div className="chart-window">{windowLabel}</div>}
               {series.loading ? (
                 <Loading label="Loading history…" />
               ) : series.error ? (
