@@ -22,9 +22,11 @@ services:
       # Host port 1884 -> container 1883. 1883 is already bound by another
       # project's broker on this machine; adjust if your host differs.
       - "1884:1883"        # MQTT TCP - LAN only, auth required (see mosquitto.conf)
+      - "8886:8883"        # MQTT TLS - certs via scripts/setup-mqtt-tls.ps1
       # - "9001:9001"      # MQTT over WebSockets (uncomment if needed)
     volumes:
       - ./infrastructure/mosquitto/config:/mosquitto/config:ro
+      - ./infrastructure/mosquitto/certs:/mosquitto/certs:ro
       - mosquitto-data:/mosquitto/data
       - mosquitto-log:/mosquitto/log
     environment:

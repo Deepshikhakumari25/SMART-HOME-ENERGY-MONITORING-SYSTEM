@@ -1,3 +1,34 @@
+# Project Status — Closure Audit (2026-12-18)
+
+## Audit deliverables created
+- `ORIGINAL_REQUIREMENTS_MATRIX.md` — every original requirement graded
+  (41 ✅ / 12 🟡 / 1 ⬜ / 5 🔧 hardware-blocked; ≈85% software complete)
+- `REMAINING_WORK.md` — prioritised P0–P4 backlog
+- `HARDWARE_VALIDATION_CHECKLIST.md` — physical test procedures
+- `FINAL_ACCEPTANCE_TESTS.md` — executed vs pending acceptance tests
+
+## New implementations this round (all verified)
+- **MQTT TLS**: `listener 8883` active, host port `8886`, local CA +
+  server certs via `scripts/setup-mqtt-tls.ps1` (certs git-ignored).
+  **Verified live**: paho pub/sub over `tls://localhost:8886` with CA
+  verification + auth. Plain 1883 listener retained for LAN/devices
+  without TLS client support. ESP32 TLS client = pending firmware work.
+- **Backup/restore**: `scripts/backup_energy.py` — SQLite online backup
+  + mosquitto.passwd + sha256 manifest; `--list/--verify/--restore`.
+  Create + verify PASS executed.
+- **Docs**: `docs/SECURITY.md` (TLS + OTA signing investigation),
+  `docs/MULTI_CIRCUIT.md` (ADS1115 analysis — cannot give true kWh;
+  meter-per-circuit recommended), `docs/DEPLOYMENT.md`.
+
+## Still NOT done (honest)
+- No physical hardware validation of any kind
+- OTA firmware signing/rollback (documented path: ESP-IDF secure boot)
+- ESP32-side MQTT TLS client
+- GitHub publication (no remote — user action)
+- Real-data ML accuracy (needs 14 days telemetry)
+
+---
+
 # Project Status — Phase 4 UI Polish
 
 ## Phase 4 polish — VERIFIED (2026-12-18)
