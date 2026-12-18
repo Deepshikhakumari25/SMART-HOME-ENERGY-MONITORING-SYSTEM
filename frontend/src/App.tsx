@@ -13,8 +13,13 @@ const NAV: { id: Page; label: string }[] = [
   { id: "devices", label: "Devices & System" },
 ];
 
+function initialPage(): Page {
+  const h = window.location.hash.replace(/^#\/?/, "");
+  return NAV.some((n) => n.id === h) ? (h as Page) : "overview";
+}
+
 export default function App() {
-  const [page, setPage] = useState<Page>("overview");
+  const [page, setPage] = useState<Page>(initialPage);
   const health = usePolling(() => api.health(), 15000);
   const online = health.data?.status === "ok";
 
@@ -33,7 +38,10 @@ export default function App() {
             <button
               key={n.id}
               className={`nav-item ${page === n.id ? "active" : ""}`}
-              onClick={() => setPage(n.id)}
+              onClick={() => {
+                setPage(n.id);
+                window.location.hash = n.id;
+              }}
               aria-current={page === n.id ? "page" : undefined}
             >
               {n.label}

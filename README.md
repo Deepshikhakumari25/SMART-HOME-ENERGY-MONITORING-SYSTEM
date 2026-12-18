@@ -6,9 +6,17 @@ and serves live dashboards, statistical anomaly detection and
 scikit-learn energy forecasting through a FastAPI backend, a React
 dashboard, Grafana and Home Assistant.
 
-> **Honest-data disclaimer**: all telemetry currently in the system
-> comes from the **simulator** (`scripts/simulate_telemetry.py`), not a
-> physical meter. Physical ESP32/SDM120 validation is **pending**.
+> **Simulation disclosure**: this project has been developed and
+> verified using **simulated IoT telemetry**. ESP32 firmware and SDM120
+> Modbus integration have been implemented and firmware compilation
+> has been verified. **Physical hardware validation has not yet been
+> performed.** See `docs/HARDWARE_VALIDATION_STATUS.md`.
+>
+> Three distinct data sources are kept strictly separate:
+> **live simulator telemetry** (real MQTT pipeline, labelled
+> `meter_driver="simulator"`), the **synthetic demonstration dataset**
+> (deterministic, isolated, labelled `synthetic_demo`), and **actual
+> physical meter readings — not yet available**.
 
 ## Problem statement
 
@@ -55,7 +63,7 @@ SDM120 ──RS-485/Modbus──> ESP32 ──Wi-Fi/MQTT──> Mosquitto
 Simulator (dev only) ──────────────────────────> Mosquitto   [same contract]
 ```
 
-- [Hardware wiring](assets/diagrams/hardware.svg) · [MQTT data flow](assets/diagrams/mqtt-flow.svg)
+- [Hardware + software architecture](assets/diagrams/hardware-architecture.svg) (physical vs simulated) · [Hardware wiring detail](assets/diagrams/hardware.svg) · [MQTT data flow](assets/diagrams/mqtt-flow.svg)
 - [AI/ML pipeline](assets/diagrams/ml-pipeline.svg) · [Docker deployment](assets/diagrams/deployment.svg)
 
 ## Screenshots
@@ -176,9 +184,11 @@ verified live. See `home-assistant/README.md`.
 
 | Suite | Result |
 |---|---|
-| Backend pytest | **59/59** (schema, ingestion, ML, leakage, API) |
-| Frontend vitest | **12/12** (API client, components, states) |
-| Firmware `pio run` | builds — RAM 15.8 %, flash 62.6 % |
+| Backend pytest | **85/85** (schema, ingestion, ML, leakage, API, demo timestamps/isolation) |
+| Frontend vitest | **15/15** (API client, components, states, demo endpoints) |
+| TypeScript | `tsc -b` clean |
+| Frontend build | `vite build` OK |
+| Firmware `pio run` | builds — RAM 15.8 %, flash 62.6 % (compile-verified; PlatformIO run previously executed) |
 | Live integration | MQTT→SQLite→API, Telegraf→InfluxDB→Grafana, HA entities/automations, TLS pub/sub, backup verify — all verified |
 
 See `FINAL_ACCEPTANCE_TESTS.md` for the full executed/pending matrix.
@@ -187,6 +197,8 @@ See `FINAL_ACCEPTANCE_TESTS.md` for the full executed/pending matrix.
 
 - **No physical hardware has been tested** — firmware compiles but has
   never run on an ESP32; SDM120 register decoding is doc-verified only.
+  Full status: `docs/HARDWARE_VALIDATION_STATUS.md`; checklist:
+  `HARDWARE_VALIDATION_CHECKLIST.md`.
 - ML accuracy on real household data is unproven (needs ~14 days).
 - OTA is unsigned; no rollback/A-B partitions.
 - **ADS1115 is not suitable for billing-grade true energy** in this
@@ -203,7 +215,8 @@ demand-response automation.
 
 ## Documentation
 
-`docs/` — architecture, hardware requirements/safety, firmware,
+`docs/` — architecture, hardware requirements/safety/**validation
+status**, firmware,
 Modbus config, MQTT protocol, telemetry schema, database design,
 development setup, deployment, security, multi-circuit analysis,
 ML pipeline. Root — audit docs (`ORIGINAL_REQUIREMENTS_MATRIX.md`,

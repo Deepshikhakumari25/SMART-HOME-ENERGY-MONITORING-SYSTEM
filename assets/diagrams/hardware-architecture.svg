@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#4da3ff"/></marker>
+    <marker id="arrG" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#34d399"/></marker>
+    <style>
+      .box{fill:#171e2e;stroke:#2a3550;stroke-width:1.5}
+      .box2{fill:#1d2639;stroke:#3a4a6e;stroke-width:1.5}
+      .phys{fill:#f0616d}
+      .sim{fill:#34d399}
+      .t{fill:#e6ebf5;font-size:14px;font-weight:600}
+      .s{fill:#8b96ad;font-size:11.5px}
+      .e{stroke:#4da3ff;stroke-width:1.6;fill:none}
+      .eg{stroke:#34d399;stroke-width:1.6;fill:none}
+      .title{fill:#e6ebf5;font-size:20px;font-weight:700}
+      .warn{fill:#f0b429;font-size:12px}
+    </style>
+  </defs>
+  <rect width="1280" height="720" fill="#0f1420"/>
+  <text x="30" y="38" class="title">Hardware + Software Architecture — physical layer PENDING validation</text>
+
+  <!-- legend -->
+  <rect x="30" y="56" width="16" height="16" fill="none" stroke="#f0616d" stroke-width="1.5" stroke-dasharray="4,3" rx="3"/>
+  <text x="54" y="69" class="s">Physical hardware (implemented in firmware, NOT yet validated)</text>
+  <rect x="470" y="56" width="16" height="16" fill="none" stroke="#34d399" stroke-width="1.5" rx="3"/>
+  <text x="494" y="69" class="s">Software-verified / simulated telemetry source</text>
+
+  <!-- PHYSICAL COLUMN -->
+  <text x="60" y="120" class="phys" font-size="13" font-weight="700">PHYSICAL (proposed — electrician required for mains)</text>
+  <rect x="60" y="140" width="240" height="64" class="box" rx="8" stroke="#f0616d" stroke-dasharray="6,4"/>
+  <text x="180" y="166" text-anchor="middle" class="t">SDM120 ENERGY METER</text>
+  <text x="180" y="184" text-anchor="middle" class="s">Modbus RTU · V/I/W/PF/Hz/kWh</text>
+  <rect x="60" y="240" width="240" height="56" class="box" rx="8" stroke="#f0616d" stroke-dasharray="6,4"/>
+  <text x="180" y="264" text-anchor="middle" class="t">RS-485 TRANSCEIVER</text>
+  <text x="180" y="282" text-anchor="middle" class="s">isolated · A/B/GND</text>
+  <path d="M180,204 L180,234" class="e" marker-end="url(#arr)"/>
+  <text x="196" y="224" class="s">Modbus RTU</text>
+
+  <rect x="60" y="336" width="240" height="96" class="box" rx="8" stroke="#f0616d" stroke-dasharray="6,4"/>
+  <text x="180" y="362" text-anchor="middle" class="t">ESP32 DevKit</text>
+  <text x="180" y="382" text-anchor="middle" class="s">Wi-Fi + UART2 Modbus</text>
+  <text x="180" y="400" text-anchor="middle" class="s">firmware compiles — never flashed</text>
+  <text x="180" y="416" text-anchor="middle" class="s">OTA (password auth, unsigned)</text>
+  <path d="M180,296 L180,330" class="e" marker-end="url(#arr)"/>
+  <text x="196" y="318" class="s">UART RX/TX</text>
+
+  <!-- SOFTWARE COLUMN -->
+  <text x="470" y="120" class="sim" font-size="13" font-weight="700">SOFTWARE (running &amp; verified)</text>
+  <rect x="470" y="140" width="220" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="580" y="164" text-anchor="middle" class="t">Mosquitto Broker</text>
+  <text x="580" y="182" text-anchor="middle" class="s">auth + ACLs · TLS verified</text>
+  <rect x="760" y="140" width="200" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="860" y="164" text-anchor="middle" class="t">FastAPI Backend</text>
+  <text x="860" y="182" text-anchor="middle" class="s">ingest · REST · ML API</text>
+  <rect x="1030" y="140" width="210" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="1135" y="164" text-anchor="middle" class="t">SQLite</text>
+  <text x="1135" y="182" text-anchor="middle" class="s">system of record</text>
+  <path d="M300,364 L465,168" class="eg" marker-end="url(#arrG)"/>
+  <text x="330" y="330" class="s">Wi-Fi / MQTT :1883 (TLS :8883)</text>
+  <path d="M690,168 L755,168" class="eg" marker-end="url(#arrG)"/>
+  <path d="M960,168 L1025,168" class="eg" marker-end="url(#arrG)"/>
+
+  <!-- simulated source -->
+  <rect x="470" y="240" width="220" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="580" y="264" text-anchor="middle" class="t">Telemetry Simulator</text>
+  <text x="580" y="282" text-anchor="middle" class="s">scripts/simulate_telemetry.py</text>
+  <text x="580" y="296" text-anchor="middle" class="s" fill="#f0b429">dev only — labelled "simulator"</text>
+  <path d="M580,240 L580,200" class="eg" marker-end="url(#arrG)"/>
+  <text x="596" y="222" class="s">same MQTT contract</text>
+
+  <!-- downstream services -->
+  <rect x="470" y="336" width="220" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="580" y="360" text-anchor="middle" class="t">Telegraf</text>
+  <text x="580" y="378" text-anchor="middle" class="s">MQTT → InfluxDB</text>
+  <rect x="760" y="336" width="200" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="860" y="360" text-anchor="middle" class="t">InfluxDB</text>
+  <text x="860" y="378" text-anchor="middle" class="s">time-series store</text>
+  <rect x="1030" y="336" width="210" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="1135" y="360" text-anchor="middle" class="t">Grafana</text>
+  <text x="1135" y="378" text-anchor="middle" class="s">11-panel dashboard</text>
+  <path d="M580,196 L580,240" class="eg" marker-end="url(#arrG)" transform="translate(0,0)"/>
+  <path d="M580,296 L580,330" class="eg" marker-end="url(#arrG)"/>
+  <path d="M690,364 L755,364" class="eg" marker-end="url(#arrG)"/>
+  <path d="M960,364 L1025,364" class="eg" marker-end="url(#arrG)"/>
+
+  <rect x="760" y="432" width="200" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="860" y="456" text-anchor="middle" class="t">Home Assistant</text>
+  <text x="860" y="474" text-anchor="middle" class="s">11 MQTT entities + automations</text>
+  <rect x="1030" y="432" width="210" height="56" class="box2" rx="8" stroke="#34d399"/>
+  <text x="1135" y="456" text-anchor="middle" class="t">React Dashboard</text>
+  <text x="1135" y="474" text-anchor="middle" class="s">REST API only · no secrets</text>
+  <path d="M580,392 L580,424 L755,460" class="eg" marker-end="url(#arrG)"/>
+  <path d="M1135,196 L1135,426" class="eg" marker-end="url(#arrG)"/>
+
+  <!-- AI/ML -->
+  <rect x="470" y="540" width="770" height="90" class="box2" rx="10" stroke="#8b5cf6"/>
+  <text x="855" y="568" text-anchor="middle" class="t" fill="#c4b5fd">AI / ML INTELLIGENCE</text>
+  <text x="855" y="592" text-anchor="middle" class="s">hourly resample (missing ≠ zero) → forecast: seasonal-naive ≥48 h · HistGradientBoosting ≥336 h</text>
+  <text x="855" y="612" text-anchor="middle" class="s">statistical anomaly detection (IQR fences) → rule-based recommendations · demo mode = isolated synthetic data</text>
+  <path d="M1135,488 L1135,534" class="eg" marker-end="url(#arrG)"/>
+  <path d="M860,488 L860,534" class="eg" marker-end="url(#arrG)"/>
+
+  <!-- synthetic demo note -->
+  <rect x="470" y="660" width="770" height="44" class="box" rx="8"/>
+  <text x="855" y="680" text-anchor="middle" class="s">SYNTHETIC DEMONSTRATION DATA — deterministic generator, isolated from live telemetry and the database</text>
+  <text x="855" y="696" text-anchor="middle" class="warn">Physical hardware validation PENDING — firmware compiles; no ESP32/SDM120 has been powered on.</text>
+</svg>
