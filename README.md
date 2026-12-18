@@ -18,9 +18,13 @@ reliable, honest measurement pipeline using a true-energy Modbus meter.
   power factor, frequency, and cumulative energy (kWh) with an ESP32 node.
 - Transmit telemetry over authenticated MQTT using a versioned JSON
   contract.
-- Persist readings (SQLite now, InfluxDB for time-series) behind a
-  validated FastAPI.
-- Provide Grafana dashboards via Telegraf → InfluxDB.
+- Persist readings (SQLite) behind a validated FastAPI; Telegraf →
+  InfluxDB for time-series/Grafana.
+- Provide a React dashboard (`frontend/`) plus Grafana via Telegraf →
+  InfluxDB, and MQTT entities for Home Assistant.
+- AI energy intelligence: hourly resampling, baseline + scikit-learn
+  forecasting, statistical anomaly detection, rule-based insights —
+  all behind `/api/v1/ml/*` with honest data-readiness gating.
 - Stay honest: no fabricated readings, correct units everywhere, and a
   clear separation between simulation and physical measurement.
 
@@ -50,6 +54,10 @@ qualified electrician; see `docs/HARDWARE_SAFETY.md`.
   optional paho-mqtt consumer and InfluxDB writer.
 - **Infrastructure**: Docker Compose — Mosquitto, InfluxDB, Telegraf,
   Grafana with staged startup profiles.
+- **Frontend**: React 18 + TypeScript + Vite (no chart library — custom
+  SVG), vitest component/API tests.
+- **ML**: scikit-learn HistGradientBoosting + statistical rules (no
+  TensorFlow/PyTorch).
 
 ## Working principle
 
@@ -62,27 +70,35 @@ stores them; Grafana visualises the InfluxDB time-series.
 
 ## Current implementation status
 
-Phase 1 foundation is implemented: full firmware source (compile pending
-PlatformIO install), working FastAPI backend with **30 passing tests**,
-MQTT simulator, and staged Docker configuration. **No physical hardware
-has been tested.** Details: `docs/IMPLEMENTATION_STATUS.md`.
+Phases 1–4 implemented: firmware (compiles, hardware-unverified),
+FastAPI backend (**59 passing tests**), MQTT simulator, Mosquitto +
+InfluxDB + Telegraf + Grafana verified live, Home Assistant MQTT
+integration verified live, ML endpoints with honest data gating, and a
+React dashboard (`frontend/`, **12 frontend tests passing**).
+Details: `PROJECT_STATUS.md`.
 
 ## Quick start
 
 ```powershell
 copy .env.example .env            # fill secrets
 cd backend; py -m pip install -r requirements.txt; py -m pytest tests -q
-.\scripts\setup-mosquitto.ps1     # once
-docker compose --profile infra up -d
-py scripts\simulate_telemetry.py --broker localhost --username energy_node --password <pw>
+docker compose --profile infra --profile monitoring up -d   # broker+db+telegraf+grafana
+# Grafana: http://localhost:3101   (creds in .env)
+
+# React dashboard (separate terminal):
+cd frontend; copy .env.example .env
+npm install; npm run dev          # http://localhost:5173 -> proxies to :8010
+
+# backend API (separate terminal):
+cd backend; py -m uvicorn app.main:app --port 8010
+py scripts\simulate_telemetry.py --broker localhost --port 1884 --username energy_node --password <pw>
 ```
 
 Full guide: `docs/DEVELOPMENT_SETUP.md`.
 
-## Future scope (Phase 2+)
+## Future scope
 
-- Physical hardware validation & calibration
-- Home Assistant integration, `frontend/` dashboard
-- ML anomaly detection / forecasting (`ml/`)
-- SDM630 three-phase support, OTA image signing, MQTT-TLS
-- Alerting rules, demand-response automation
+- Physical hardware validation & calibration (firmware compiles; no
+  physical meter/ESP32 tested yet)
+- MQTT-TLS, OTA image signing, SDM630 three-phase support
+- Demand-response automation, tariff-aware recommendations

@@ -1,4 +1,30 @@
-# Project Status — Phase 3: AI Energy Intelligence
+# Project Status — Phase 4: Dashboard
+
+## Phase 4A–4F — IMPLEMENTED + TESTED (2026-12-18)
+
+React 18 + TS + Vite dashboard in `frontend/` (empty dir before; chose the
+spec'd stack). Dependency-free SVG charts — no chart library.
+
+- **Pages**: Energy Overview (6 metric cards, device + range selectors,
+  power & cumulative-energy charts), AI Intelligence (readiness badge,
+  forecast chart/insufficient state, anomalies table, insights,
+  model metrics), Devices & System (health, device status, last-seen).
+- **Honesty**: null/NaN → "—" + "no data", never zero; gaps render as
+  gaps in charts; insufficient ML data explains the 336 h requirement.
+- **New backend endpoint** (additive): `GET /api/v1/energy/timeseries`
+  for chart history — returns only stored rows.
+- **Env issue found & fixed**: Windows Application Control blocks native
+  `.node` binaries (rollup, sklearn ext) → aliased `rollup` to
+  `@rollup/wasm-node`; documented in DEVELOPMENT_SETUP.md.
+- **Tests**: frontend 12/12 vitest pass; backend 59/59 pass; `vite build`
+  OK (158 kB bundle); dev server live-verified through proxy on :5174.
+
+Caveats: visual check via browser preview (user-side); simulator data
+only — no physical meter attached.
+
+---
+
+# Phase 3: AI Energy Intelligence
 
 ## Phase 3A–3E — IMPLEMENTED + TESTED (2026-12-18)
 

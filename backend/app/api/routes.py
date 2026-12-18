@@ -95,6 +95,35 @@ def energy_summary(
     )
 
 
+@router.get("/energy/timeseries")
+def energy_timeseries(
+    request: Request,
+    device_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=500, ge=1, le=5000),
+):
+    """Recent telemetry rows for charting (oldest-first, capped at `limit`).
+
+    Returns only stored readings - gaps in time are real gaps, the frontend
+    must render them as gaps, not interpolate or zero-fill.
+    """
+    db = _get_db(request)
+    rows = db.latest_readings(device_id=device_id, limit=limit)
+    out = []
+    for r in rows:
+        out.append({
+            "timestamp": r.get("received_at"),
+            "voltage": r.get("voltage"),
+            "current": r.get("current"),
+            "real_power_w": r.get("real_power_w"),
+            "apparent_power_va": r.get("apparent_power_va"),
+            "power_factor": r.get("power_factor"),
+            "frequency_hz": r.get("frequency_hz"),
+            "energy_kwh": r.get("energy_kwh"),
+            "measurement_status": r.get("measurement_status"),
+        })
+    return {"device_id": device_id, "count": len(out), "points": out}
+
+
 # ---------------------------------------------------------------------------
 # Phase 3 - ML / energy intelligence endpoints
 # ---------------------------------------------------------------------------

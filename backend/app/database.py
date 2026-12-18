@@ -171,6 +171,24 @@ class Database:
         with self._connect() as conn:
             return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
+    def latest_readings(
+        self,
+        device_id: Optional[str] = None,
+        limit: int = 500,
+    ) -> list[dict]:
+        """Return the most recent `limit` readings, oldest-first."""
+        sql = "SELECT * FROM readings"
+        params: list = []
+        if device_id:
+            sql += " WHERE device_id = ?"
+            params.append(device_id)
+        sql += " ORDER BY received_at DESC, id DESC LIMIT ?"
+        params.append(limit)
+        with self._connect() as conn:
+            rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+        rows.reverse()
+        return rows
+
     def summary(
         self,
         device_id: str,

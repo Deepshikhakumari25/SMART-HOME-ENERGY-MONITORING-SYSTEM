@@ -85,3 +85,22 @@ mode → `pio run -t upload` over UART.
 | Automated software tests | schema/API/config/decoding-logic | `py -m pytest backend/tests -q` |
 | Hardware simulation | `simulate_telemetry.py` publishes fake-but-valid telemetry | see step 4 |
 | Physical hardware tests | real meter + ESP32 — PENDING | checklist in IMPLEMENTATION_STATUS |
+
+## Frontend dashboard (Phase 4)
+
+```powershell
+cd frontend
+copy .env.example .env        # optional; defaults proxy to :8010
+npm install
+npm run dev                   # http://localhost:5173
+npm test                      # vitest component + API tests
+npm run build                 # production bundle -> dist/
+```
+
+- `VITE_API_URL` — absolute backend origin for production builds.
+- Dev proxy forwards `/api/*` and `/health` to `VITE_API_PROXY_TARGET`
+  (default `http://127.0.0.1:8010`).
+- No secrets in the frontend; all data comes from the public REST API.
+- Note: on machines with Application Control policies that block native
+  `.node` binaries, `package.json` aliases `rollup` to
+  `@rollup/wasm-node` (pure WASM) so Vite/vitest still run.
