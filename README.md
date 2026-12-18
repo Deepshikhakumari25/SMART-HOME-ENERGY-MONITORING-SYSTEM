@@ -137,9 +137,15 @@ verified live. See `home-assistant/README.md`.
 - Anomalies: robust IQR fences for high consumption, sudden change,
   nighttime usage; stale telemetry flagged as a **communication** issue,
   never an energy anomaly.
+- **Demo mode**: the Intelligence page has a Live/Demo toggle. Demo mode
+  runs the *same* pipeline on an isolated, deterministic synthetic
+  dataset (400 hourly buckets with daily/weekly patterns + 3 injected
+  anomalies) served by `/api/v1/ml/demo/*`. It never touches the real
+  database, is labelled `SYNTHETIC DEMONSTRATION DATA` everywhere, and
+  its metrics describe the generator — **not real-world accuracy**.
 - **Data requirement**: reliable ML needs ~14 days of continuous
-  telemetry. Current dataset ≈ 1.7 h of simulator data → endpoints
-  honestly report `insufficient_data`.
+  telemetry. Current dataset ≈ 1.7 h of simulator data → live endpoints
+  honestly report `insufficient_data` (use Demo mode to explore).
 
 ## API endpoints
 
@@ -155,6 +161,7 @@ verified live. See `home-assistant/README.md`.
 | `GET /api/v1/ml/anomalies` | anomaly list w/ expected ranges |
 | `GET /api/v1/ml/insights` | rule-based recommendations |
 | `GET /api/v1/ml/model` | trained-model test metrics |
+| `GET /api/v1/ml/demo/{readiness,forecast,anomalies,insights,model}` | isolated synthetic demo — same pipeline, `data_source:"synthetic_demo"` |
 
 ## Security considerations
 

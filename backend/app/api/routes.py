@@ -15,7 +15,7 @@ from ..database import Database, get_db
 from ..models.schemas import DeviceInfo, EnergySummary
 from ..models import ml_schemas
 from ..ml import anomalies as ml_anomalies
-from ..ml import data_pipeline, forecasting, recommendations
+from ..ml import data_pipeline, demo_data, forecasting, recommendations
 
 log = logging.getLogger(__name__)
 
@@ -268,3 +268,84 @@ def ml_model(request: Request,
               "when >= "
               f"{settings.ml_min_hours_model} hourly buckets exist; call "
               "/ml/forecast to trigger training."))
+
+
+# ---------------------------------------------------------------------------
+# Demo mode - ISOLATED synthetic dataset. Never touches the database.
+# Every response is labelled data_source="synthetic_demo".
+# ---------------------------------------------------------------------------
+
+def _demo_hourly():
+    return demo_data.generate_demo_hourly()
+
+
+@router.get("/ml/demo/readiness")
+def ml_demo_readiness():
+    return demo_data.demo_readiness()
+
+
+@router.get("/ml/demo/forecast", response_model=ml_schemas.ForecastResponse)
+def ml_demo_forecast(
+    horizon: int = Query(default=24, ge=1, le=168),
+):
+    hourly = _demo_hourly()
+    res = forecasting.forecast(
+        hourly, horizon=horizon, model_dir="./data/models",
+        device_id=demo_data.DEMO_DEVICE, retrain=True, persist=False,
+        data_source=demo_data.DATA_SOURCE)
+    res.available_hours = len(hourly)
+    res.notes.insert(0, "SYNTHETIC DEMONSTRATION DATA — metrics describe "
+                        "the generator, not real consumption.")
+    return res
+
+
+@router.get("/ml/demo/anomalies",
+            response_model=ml_schemas.AnomalyListResponse)
+def ml_demo_anomalies(hours: int = Query(default=168, ge=1, le=24 * 365)):
+    hourly = _demo_hourly()
+    cutoff = hourly.index[-1] - pd.Timedelta(hours=hours)
+    hourly = hourly[hourly.index >= cutoff]
+    # last bucket == now -> never stale in demo
+    last_ts = hourly.index[-1].to_pydatetime()
+    found = ml_anomalies.detect_anomalies(
+        hourly, last_received_at=last_ts, now=last_ts)
+    items = [{**a.to_dict(), "data_source": demo_data.DATA_SOURCE}
+             for a in found]
+    return {"data_source": demo_data.DATA_SOURCE,
+            "count": len(items),
+            "communication_issues": sum(1 for a in items
+                                        if a["is_communication_issue"]),
+            "energy_anomalies": sum(1 for a in items
+                                    if not a["is_communication_issue"]),
+            "anomalies": items}
+
+
+@router.get("/ml/demo/insights", response_model=ml_schemas.InsightsResponse)
+def ml_demo_insights():
+    hourly = _demo_hourly()
+    last_ts = hourly.index[-1].to_pydatetime()
+    found = ml_anomalies.detect_anomalies(
+        hourly, last_received_at=last_ts, now=last_ts)
+    anoms = [a.to_dict() for a in found]
+    items = recommendations.generate_insights(
+        hourly, anoms, price_per_kwh=None)
+    for i in items:
+        i["data_source"] = demo_data.DATA_SOURCE
+    return {"data_source": demo_data.DATA_SOURCE,
+            "count": len(items), "insights": items}
+
+
+@router.get("/ml/demo/model", response_model=ml_schemas.ModelPerformance)
+def ml_demo_model():
+    hourly = _demo_hourly()
+    metrics = forecasting.train_model(
+        hourly, "./data/models", device_id=demo_data.DEMO_DEVICE,
+        persist=False)
+    metrics.pop("_model", None)
+    return ml_schemas.ModelPerformance(
+        available=True, model=metrics.get("model"),
+        trained_at=metrics.get("trained_at"),
+        metrics={**metrics, "data_source": demo_data.DATA_SOURCE,
+                 "note": "Synthetic demonstration data — NOT real-world "
+                         "accuracy."},
+        artifact_path=None)

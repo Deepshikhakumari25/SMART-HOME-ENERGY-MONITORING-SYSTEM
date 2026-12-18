@@ -20,6 +20,7 @@ class ForecastResponse(BaseModel):
     metrics: Optional[dict] = None
     required_hours: int
     available_hours: int
+    data_source: str = "live"
     notes: list[str] = []
 
 
@@ -31,6 +32,7 @@ class AnomalyItem(BaseModel):
     expected_range: list[Optional[float]]
     explanation: str
     is_communication_issue: bool = False
+    data_source: Optional[str] = None
 
 
 class AnomalyListResponse(BaseModel):
@@ -38,6 +40,7 @@ class AnomalyListResponse(BaseModel):
     communication_issues: int
     energy_anomalies: int
     anomalies: list[AnomalyItem]
+    data_source: Optional[str] = None
 
 
 class InsightItem(BaseModel):
@@ -49,11 +52,13 @@ class InsightItem(BaseModel):
     potential_saving_kwh_per_period: Optional[float] = None
     estimated_cost: Optional[float] = None
     cost_note: Optional[str] = None
+    data_source: Optional[str] = None
 
 
 class InsightsResponse(BaseModel):
     count: int
     insights: list[InsightItem]
+    data_source: Optional[str] = None
 
 
 class ModelPerformance(BaseModel):

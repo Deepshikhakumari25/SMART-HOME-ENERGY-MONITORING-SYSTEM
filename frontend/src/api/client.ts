@@ -64,6 +64,7 @@ export interface TimeseriesResponse {
 }
 
 export interface MlReadiness {
+  data_source?: string;
   device_id: string | null;
   raw_readings: number;
   hourly_buckets: number;
@@ -84,6 +85,7 @@ export interface ForecastPoint {
 
 export interface ForecastResponse {
   status: "ok" | "insufficient_data";
+  data_source?: string;
   model_used: string | null;
   horizon_hours: number;
   points: ForecastPoint[];
@@ -108,6 +110,7 @@ export interface AnomalyListResponse {
   communication_issues: number;
   energy_anomalies: number;
   anomalies: AnomalyItem[];
+  data_source?: string;
 }
 
 export interface InsightItem {
@@ -124,6 +127,7 @@ export interface InsightItem {
 export interface InsightsResponse {
   count: number;
   insights: InsightItem[];
+  data_source?: string;
 }
 
 export interface ModelPerformance {
@@ -164,4 +168,12 @@ export const api = {
     ),
   mlModel: (deviceId = "all") =>
     get<ModelPerformance>(`/api/v1/ml/model?device_id=${encodeURIComponent(deviceId)}`),
+  // --- isolated synthetic demo endpoints (never touch the real DB) ---
+  mlDemoReadiness: () => get<MlReadiness>("/api/v1/ml/demo/readiness"),
+  mlDemoForecast: (horizon = 24) =>
+    get<ForecastResponse>(`/api/v1/ml/demo/forecast?horizon=${horizon}`),
+  mlDemoAnomalies: (hours = 168) =>
+    get<AnomalyListResponse>(`/api/v1/ml/demo/anomalies?hours=${hours}`),
+  mlDemoInsights: () => get<InsightsResponse>("/api/v1/ml/demo/insights"),
+  mlDemoModel: () => get<ModelPerformance>("/api/v1/ml/demo/model"),
 };

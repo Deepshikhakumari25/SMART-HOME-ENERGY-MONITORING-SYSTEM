@@ -51,6 +51,7 @@ class ForecastResult:
     metrics: Optional[dict] = None
     required_hours: int = MIN_HOURS_MODEL
     available_hours: int = 0
+    data_source: str = "live"
     notes: list[str] = field(default_factory=list)
 
 
@@ -122,7 +123,8 @@ def _seasonal_naive_predict(hourly: pd.DataFrame, horizon: int) -> list[float]:
 
 
 def train_model(hourly: pd.DataFrame, model_dir: str | Path,
-                device_id: str = "unknown") -> dict:
+                device_id: str = "unknown",
+                persist: bool = True) -> dict:
     """Train HGB on chronological split, evaluate on held-out test, save
     artifact + metrics. Returns metrics dict."""
     X = build_features(hourly)
@@ -150,13 +152,15 @@ def train_model(hourly: pd.DataFrame, model_dir: str | Path,
         "n_hours": len(yv),
     }
 
-    out = Path(model_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    artifact = out / f"energy_forecast_{device_id}.joblib"
-    joblib.dump({"model": model, "feature_cols": FEATURE_COLS,
-                 "trained_at": metrics["trained_at"]}, artifact)
-    (out / f"energy_forecast_{device_id}_metrics.json").write_text(
-        json.dumps(metrics, indent=2))
+    if persist:
+        out = Path(model_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        artifact = out / f"energy_forecast_{device_id}.joblib"
+        joblib.dump({"model": model, "feature_cols": FEATURE_COLS,
+                     "trained_at": metrics["trained_at"]}, artifact)
+        (out / f"energy_forecast_{device_id}_metrics.json").write_text(
+            json.dumps(metrics, indent=2))
+    metrics["_model"] = model  # in-memory handle; never serialized
     return metrics
 
 
@@ -182,10 +186,13 @@ def _recursive_predict(model, hourly: pd.DataFrame, horizon: int) -> list[float]
 def forecast(hourly: pd.DataFrame, horizon: int = 24,
              model_dir: str | Path = "./data/models",
              device_id: str = "unknown",
-             retrain: bool = True) -> ForecastResult:
+             retrain: bool = True,
+             persist: bool = True,
+             data_source: str = "live") -> ForecastResult:
     """Produce a 24h-ahead forecast or an honest 'insufficient_data' result."""
     n = len(hourly)
-    res = ForecastResult(horizon_hours=horizon, available_hours=n)
+    res = ForecastResult(horizon_hours=horizon, available_hours=n,
+                         data_source=data_source)
     res.required_hours = MIN_HOURS_MODEL
 
     if n < MIN_HOURS_BASELINE:
@@ -199,11 +206,17 @@ def forecast(hourly: pd.DataFrame, horizon: int = 24,
 
     if n >= MIN_HOURS_MODEL:
         # ML path: retrain on all data (chronological metrics from train_model)
-        metrics = train_model(hourly, model_dir, device_id=device_id) \
-            if retrain else None
-        model_path = Path(model_dir) / f"energy_forecast_{device_id}.joblib"
-        bundle = joblib.load(model_path)
-        model = bundle["model"]
+        if retrain:
+            metrics = train_model(hourly, model_dir, device_id=device_id,
+                                  persist=persist)
+            model = metrics.pop("_model", None)
+        else:
+            metrics = None
+            model = None
+        if model is None:
+            model_path = Path(model_dir) / f"energy_forecast_{device_id}.joblib"
+            bundle = joblib.load(model_path)
+            model = bundle["model"]
         preds = _recursive_predict(model, hourly, horizon)
         res.model_used = "hgb"
         res.metrics = metrics["test"] if metrics else None

@@ -90,6 +90,20 @@ py -m pytest tests -q                      # 57 tests incl. ML suite
 # (auto-trains + saves artifact once >=336 hourly buckets exist)
 ```
 
+## Demo mode (isolated synthetic data)
+
+`/api/v1/ml/demo/*` mirrors the live endpoints but runs on a
+deterministic in-memory series (`ml/demo_data.py`, 400 hourly buckets,
+daily+weekly shape, 3 injected anomalies). Guarantees:
+
+- **Never touches SQLite/InfluxDB** — generated per request.
+- **Never persists artifacts** — `train_model(persist=False)`.
+- Every response carries `data_source="synthetic_demo"` and the UI shows
+  a `SYNTHETIC DEMONSTRATION DATA` banner.
+- Demo metrics describe the generator only — not real-world accuracy.
+
+Live mode remains the default; the frontend toggle switches datasets.
+
 ## Known limitations
 
 - Forecast skill on real household data is unproven — current metrics come

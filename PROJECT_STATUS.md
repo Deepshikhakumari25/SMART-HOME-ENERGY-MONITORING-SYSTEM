@@ -1,3 +1,30 @@
+# Project Status — Demo Mode + Intelligence Dashboard (2026-12-18)
+
+## Implemented + verified
+- **stale_telemetry investigated**: GENUINE — simulator not running;
+  last reading ~32 min old > 600 s threshold. Detector correct, kept.
+- **Real bug found & fixed**: `demo_data` used `date_range(freq="-1h")`
+  + `argmin` on signed timedeltas → generated FUTURE dates and injected
+  anomalies at series start. Fixed with explicit start/end range and
+  abs()-based nearest-index.
+- **Demo mode (isolated)**: `ml/demo_data.py` — deterministic 400-bucket
+  synthetic series (daily/weekly patterns + 3 injected anomalies at
+  fixed clock hours). `/api/v1/ml/demo/{readiness,forecast,anomalies,
+  insights,model}` — never touches DB, `persist=False`, every response
+  labelled `synthetic_demo`.
+- **Intelligence UI**: Live/Demo toggle, readiness progress bars
+  (forecast baseline /48 h, insights /24 h, model /336 h), severity
+  badges, demo banner everywhere, model status display.
+- **Tests**: backend 67/67 (8 new demo tests incl. isolation + live
+  honesty), frontend 12/12, tsc clean, vite build OK.
+- **Screenshots**: intelligence-live-insufficient, intelligence-demo
+  (full page), intelligence-demo-forecast — real captures.
+
+Caveats: demo metrics describe the synthetic generator only; live ML
+still awaits ~14 days real telemetry.
+
+---
+
 # Project Status — Closure Audit (2026-12-18)
 
 ## Audit deliverables created

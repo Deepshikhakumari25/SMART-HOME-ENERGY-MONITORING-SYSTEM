@@ -1,21 +1,126 @@
-import { api } from "../api/client";
+import { useState } from "react";
+import { api, type MlReadiness } from "../api/client";
 import { usePolling } from "../api/usePolling";
 import { Card } from "../components/Card";
 import { LineChart } from "../components/LineChart";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 
+function ProgressBar({ label, have, need }: { label: string; have: number; need: number }) {
+  const pct = Math.min(100, Math.round((have / need) * 100));
+  const done = have >= need;
+  return (
+    <div className="progress-row">
+      <div className="progress-label">
+        <span>{label}</span>
+        <span className="muted">
+          {have}/{need} h {done ? "✓" : ""}
+        </span>
+      </div>
+      <div className="progress-track">
+        <div
+          className={`progress-fill ${done ? "done" : ""}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ReadinessCard({ r, demo }: { r: MlReadiness; demo: boolean }) {
+  return (
+    <div className="readiness">
+      <div className={`badge ${r.ready_for_ml_model ? "badge-ok" : "badge-warn"}`}>
+        {r.ready_for_ml_model ? "Ready for ML model" : "Insufficient history"}
+      </div>
+      <ProgressBar label="Forecast baseline" have={r.hourly_buckets} need={48} />
+      <ProgressBar label="Recommendations" have={r.hourly_buckets} need={24} />
+      <ProgressBar
+        label="Advanced ML model"
+        have={r.hourly_buckets}
+        need={r.sufficient_for_model}
+      />
+      <dl className="kv">
+        <dt>Hourly buckets</dt><dd>{r.hourly_buckets}</dd>
+        <dt>Data span</dt><dd>{r.data_span_hours.toFixed(1)} h</dd>
+        <dt>Missing hours</dt><dd>{r.hours_missing}</dd>
+        <dt>Coverage</dt><dd>{(r.coverage_ratio * 100).toFixed(0)}%</dd>
+      </dl>
+      {!r.ready_for_ml_model && (
+        <p className="muted">
+          Need ≥ {r.sufficient_for_model} hourly buckets (≈14 days of
+          continuous telemetry) before the ML forecaster is used. A
+          seasonal-naive baseline kicks in at ≥48 h. Currently{" "}
+          {r.hourly_buckets}.
+        </p>
+      )}
+      {r.notes.map((n, i) => (
+        <p key={i} className="muted">{n}</p>
+      ))}
+      {demo && (
+        <p className="demo-tag">SYNTHETIC DEMONSTRATION DATA — not real telemetry</p>
+      )}
+    </div>
+  );
+}
+
 export default function Intelligence() {
-  const readiness = usePolling(() => api.mlReadiness(), 30000);
-  const forecast = usePolling(() => api.mlForecast(), 60000);
-  const anomalies = usePolling(() => api.mlAnomalies(), 60000);
-  const insights = usePolling(() => api.mlInsights(), 60000);
-  const model = usePolling(() => api.mlModel(), 120000);
+  const [demo, setDemo] = useState(false);
+
+  const readiness = usePolling(
+    () => (demo ? api.mlDemoReadiness() : api.mlReadiness()),
+    30000,
+    [demo],
+  );
+  const forecast = usePolling(
+    () => (demo ? api.mlDemoForecast() : api.mlForecast()),
+    60000,
+    [demo],
+  );
+  const anomalies = usePolling(
+    () => (demo ? api.mlDemoAnomalies() : api.mlAnomalies()),
+    60000,
+    [demo],
+  );
+  const insights = usePolling(
+    () => (demo ? api.mlDemoInsights() : api.mlInsights()),
+    60000,
+    [demo],
+  );
+  const model = usePolling(
+    () => (demo ? api.mlDemoModel() : api.mlModel()),
+    120000,
+    [demo],
+  );
 
   const r = readiness.data;
   const f = forecast.data;
+  const isDemo = demo || f?.data_source === "synthetic_demo" ||
+    anomalies.data?.data_source === "synthetic_demo";
 
   return (
     <div className="page">
+      <div className="toolbar">
+        <div className="mode-switch" role="group" aria-label="data mode">
+          <button
+            className={`btn ${!demo ? "btn-active" : ""}`}
+            onClick={() => setDemo(false)}
+          >
+            Live data
+          </button>
+          <button
+            className={`btn ${demo ? "btn-active" : ""}`}
+            onClick={() => setDemo(true)}
+          >
+            Demo mode (synthetic)
+          </button>
+        </div>
+        {isDemo && (
+          <span className="demo-tag">
+            SYNTHETIC DEMONSTRATION DATA — isolated dataset, not real telemetry
+          </span>
+        )}
+      </div>
+
       {/* Readiness indicator */}
       <Card title="Model readiness" subtitle="historical data requirement">
         {readiness.loading ? (
@@ -23,34 +128,19 @@ export default function Intelligence() {
         ) : readiness.error ? (
           <ErrorState message={readiness.error} onRetry={readiness.refresh} />
         ) : r ? (
-          <div className="readiness">
-            <div className={`badge ${r.ready_for_ml_model ? "badge-ok" : "badge-warn"}`}>
-              {r.ready_for_ml_model ? "Ready for ML model" : "Insufficient history"}
-            </div>
-            <dl className="kv">
-              <dt>Hourly buckets</dt><dd>{r.hourly_buckets}</dd>
-              <dt>Data span</dt><dd>{r.data_span_hours.toFixed(1)} h</dd>
-              <dt>Missing hours</dt><dd>{r.hours_missing}</dd>
-              <dt>Coverage</dt><dd>{(r.coverage_ratio * 100).toFixed(0)}%</dd>
-              <dt>Required for ML</dt><dd>{r.sufficient_for_model} h</dd>
-            </dl>
-            {!r.ready_for_ml_model && (
-              <p className="muted">
-                Need ≥ {r.sufficient_for_model} hourly buckets (≈14 days of
-                continuous telemetry) before the ML forecaster is used. A
-                seasonal-naive baseline kicks in at ≥48 h. Currently{" "}
-                {r.hourly_buckets} — keep collecting real telemetry.
-              </p>
-            )}
-            {r.notes.map((n, i) => (
-              <p key={i} className="muted">{n}</p>
-            ))}
-          </div>
+          <ReadinessCard r={r} demo={isDemo} />
         ) : null}
       </Card>
 
       {/* Forecast */}
-      <Card title="24-hour forecast" subtitle="kWh per hour — model output only">
+      <Card
+        title="24-hour forecast"
+        subtitle={
+          f?.model_used
+            ? `model: ${f.model_used} · horizon ${f.horizon_hours} h`
+            : "kWh per hour — model output only"
+        }
+      >
         {forecast.loading ? (
           <Loading />
         ) : forecast.error ? (
@@ -71,8 +161,10 @@ export default function Intelligence() {
               formatY={(v) => v.toFixed(2)}
             />
             <p className="muted">
-              model: {f.model_used ?? "—"} · horizon {f.horizon_hours} h
+              status: {f.status} · model: {f.model_used ?? "—"} · horizon{" "}
+              {f.horizon_hours} h
               {f.metrics ? " · metrics on held-out test split only" : ""}
+              {isDemo ? " · SYNTHETIC — not real-world accuracy" : ""}
             </p>
             {f.notes.map((n, i) => (
               <p key={i} className="muted">{n}</p>
@@ -93,7 +185,7 @@ export default function Intelligence() {
           ) : anomalies.data && anomalies.data.anomalies.length > 0 ? (
             <table className="table">
               <thead>
-                <tr><th>Time</th><th>Type</th><th>Observed</th><th>Expected</th></tr>
+                <tr><th>Time</th><th>Type</th><th>Severity</th><th>Observed</th><th>Expected</th></tr>
               </thead>
               <tbody>
                 {anomalies.data.anomalies.slice(0, 20).map((a, i) => (
@@ -104,6 +196,11 @@ export default function Intelligence() {
                       {a.is_communication_issue && (
                         <span className="badge badge-comm"> comms</span>
                       )}
+                    </td>
+                    <td>
+                      <span className={`badge ${a.severity === "critical" ? "badge-err" : a.severity === "warning" ? "badge-warn" : "badge-ok"}`}>
+                        {a.severity}
+                      </span>
                     </td>
                     <td>{a.observed ?? "—"}</td>
                     <td>
@@ -129,6 +226,11 @@ export default function Intelligence() {
               {insights.data.insights.map((i, k) => (
                 <li key={k} className={`insight sev-${i.severity}`}>
                   <strong>{i.title}</strong>
+                  {i.severity && (
+                    <span className={`badge ${i.severity === "warning" ? "badge-warn" : "badge-ok"}`} style={{ marginLeft: 8 }}>
+                      {i.severity}
+                    </span>
+                  )}
                   <p>{i.detail}</p>
                   {i.cost_note && <p className="muted">{i.cost_note}</p>}
                 </li>
@@ -148,14 +250,23 @@ export default function Intelligence() {
           <ErrorState message={model.error} onRetry={model.refresh} />
         ) : model.data ? (
           model.data.available && model.data.metrics ? (
-            <dl className="kv">
-              <dt>Model</dt><dd>{model.data.model ?? "—"}</dd>
-              <dt>Trained</dt><dd>{model.data.trained_at ?? "—"}</dd>
-              <dt>Test MAE</dt><dd>{fmtMetric((model.data.metrics as any)?.test?.mae)} kWh</dd>
-              <dt>Test RMSE</dt><dd>{fmtMetric((model.data.metrics as any)?.test?.rmse)} kWh</dd>
-              <dt>Test R²</dt><dd>{fmtMetric((model.data.metrics as any)?.test?.r2)}</dd>
-              <dt>Test n</dt><dd>{String((model.data.metrics as any)?.test?.n ?? "—")}</dd>
-            </dl>
+            <>
+              <dl className="kv">
+                <dt>Model</dt><dd>{model.data.model ?? "—"}</dd>
+                <dt>Training status</dt>
+                <dd>{model.data.trained_at ? "trained" : "not trained"}</dd>
+                <dt>Test MAE</dt><dd>{fmtMetric((model.data.metrics as any)?.test?.mae)} kWh</dd>
+                <dt>Test RMSE</dt><dd>{fmtMetric((model.data.metrics as any)?.test?.rmse)} kWh</dd>
+                <dt>Test R²</dt><dd>{fmtMetric((model.data.metrics as any)?.test?.r2)}</dd>
+                <dt>Test n</dt><dd>{String((model.data.metrics as any)?.test?.n ?? "—")}</dd>
+              </dl>
+              {isDemo && (
+                <p className="demo-tag">
+                  SYNTHETIC DEMO METRICS — describes the generator only,
+                  NOT real-world accuracy.
+                </p>
+              )}
+            </>
           ) : (
             <EmptyState title="No trained model" hint={model.data.note ?? "Insufficient data."} />
           )
