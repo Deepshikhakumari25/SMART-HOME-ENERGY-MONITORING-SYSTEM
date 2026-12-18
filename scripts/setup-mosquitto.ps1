@@ -23,6 +23,7 @@ $users = @(
     @{ name = "energy_node";     pass = $envVars["MQTT_PASSWORD"] },
     @{ name = "energy_backend";  pass = $envVars["MQTT_PASSWORD"] },
     @{ name = "telegraf";        pass = $envVars["MQTT_PASSWORD"] },
+    @{ name = "homeassistant";   pass = $envVars["MQTT_PASSWORD"] },
     @{ name = "admin";           pass = $envVars["MOSQUITTO_ADMIN_PASSWORD"] }
 )
 

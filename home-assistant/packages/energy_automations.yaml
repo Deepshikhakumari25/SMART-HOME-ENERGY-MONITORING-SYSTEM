@@ -1,0 +1,62 @@
+# Alert automations for the energy node.
+# Notifications use persistent_notification (visible in HA UI) - wire a
+# notify.* service (mobile app, Telegram, etc.) into the actions as needed.
+#
+# NOTE: trigger thresholds/durations below are literal values matching the
+# defaults in energy_helpers.yaml. `for:` durations cannot reference
+# helpers, and numeric_state `above:` does not reliably accept helpers
+# across HA versions - a template trigger is used where a helper is needed.
+
+- alias: "Energy - High consumption alert"
+  description: >-
+    Fires when real power stays above the configured threshold for 5 minutes.
+    real_power is ACTIVE power in watts - never apparent power.
+  triggers:
+    - trigger: template
+      value_template: >-
+        {{ states('sensor.energy_node_real_power') | float(-1)
+           > states('input_number.energy_high_power_threshold') | float(2000) }}
+      for:
+        minutes: 5
+  actions:
+    - action: persistent_notification.create
+      data:
+        title: "High energy consumption"
+        message: >-
+          {{ states('sensor.energy_node_real_power') }} W sustained for
+          over 5 minutes (threshold:
+          {{ states('input_number.energy_high_power_threshold') }} W).
+          Mains: {{ states('sensor.energy_node_voltage') }} V,
+          {{ states('sensor.energy_node_current') }} A.
+    - action: logbook.log
+      data:
+        name: "High consumption alert"
+        message: >-
+          real_power={{ states('sensor.energy_node_real_power') }} W for
+          >5 min
+  mode: single
+
+- alias: "Energy - Device offline alert"
+  description: >-
+    Fires when the node's connectivity binary_sensor stays off for 5
+    minutes. Relies on retained status + MQTT LWT (offline message).
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.energy_node_online
+      to: "off"
+      for:
+        minutes: 5
+  actions:
+    - action: persistent_notification.create
+      data:
+        title: "Energy node offline"
+        message: >-
+          {{ state_attr('binary_sensor.energy_node_online', 'friendly_name')
+             | default('Energy node') }} has been offline for more than
+          5 minutes. Last firmware:
+          {{ states('sensor.energy_node_firmware') }}.
+    - action: logbook.log
+      data:
+        name: "Energy node offline"
+        message: "binary_sensor.energy_node_online = off"
+  mode: single

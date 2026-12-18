@@ -1,0 +1,124 @@
+# MQTT entities for the energy node (schema v1.0 telemetry contract).
+# Topic: home/energy/v1/main  |  Status/LWT: home/energy/v1/node1/status
+#
+# Units & device classes follow Home Assistant conventions:
+#   voltage      -> V   (device_class: voltage)
+#   current      -> A   (device_class: current)
+#   real_power   -> W   (device_class: power)   ACTIVE power only
+#   apparent_power -> VA (NO device_class - HA power class expects W-family
+#                    units; VA is kept unit-labelled but unclassified)
+#   power_factor -> unitless
+#   frequency    -> Hz  (device_class: frequency)
+#   energy_kwh   -> kWh (device_class: energy, state_class: total_increasing
+#                    because it is the meter's CUMULATIVE register)
+#
+# expire_after marks entities unavailable when telemetry stops - an absent
+# reading is shown as "unavailable", never as a fabricated zero.
+
+mqtt:
+  sensor:
+    # --- Electrical measurements ---
+    - name: "Energy Node Voltage"
+      unique_id: energy_node_voltage
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.voltage }}"
+      unit_of_measurement: "V"
+      device_class: voltage
+      state_class: measurement
+      json_attributes_topic: "home/energy/v1/main"
+      json_attributes_template: "{{ value_json | tojson }}"
+      expire_after: 120
+
+    - name: "Energy Node Current"
+      unique_id: energy_node_current
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.current }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+      expire_after: 120
+
+    - name: "Energy Node Real Power"
+      unique_id: energy_node_real_power
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.real_power }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+      expire_after: 120
+
+    - name: "Energy Node Apparent Power"
+      unique_id: energy_node_apparent_power
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.apparent_power }}"
+      unit_of_measurement: "VA"
+      state_class: measurement
+      expire_after: 120
+
+    - name: "Energy Node Power Factor"
+      unique_id: energy_node_power_factor
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.power_factor }}"
+      state_class: measurement
+      expire_after: 120
+
+    - name: "Energy Node Frequency"
+      unique_id: energy_node_frequency
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.frequency }}"
+      unit_of_measurement: "Hz"
+      device_class: frequency
+      state_class: measurement
+      expire_after: 120
+
+    # --- Cumulative energy (meter register, total_increasing) ---
+    - name: "Energy Node Energy"
+      unique_id: energy_node_energy_kwh
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.energy_kwh }}"
+      unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
+      expire_after: 120
+
+    # --- Metadata sensors ---
+    - name: "Energy Node Firmware"
+      unique_id: energy_node_firmware
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.firmware_version }}"
+      expire_after: 120
+
+    - name: "Energy Node Meter Driver"
+      unique_id: energy_node_meter_driver
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.meter_driver }}"
+      expire_after: 120
+
+    - name: "Energy Node Uptime"
+      unique_id: energy_node_uptime_ms
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.uptime_ms }}"
+      unit_of_measurement: "ms"
+      device_class: duration
+      state_class: measurement
+      expire_after: 120
+
+    - name: "Energy Node Meter Errors"
+      unique_id: energy_node_meter_errors
+      state_topic: "home/energy/v1/main"
+      value_template: "{{ value_json.consecutive_errors }}"
+      state_class: measurement
+      expire_after: 120
+
+  binary_sensor:
+    # Retained status topic + LWT: broker publishes status:"offline" when
+    # the node drops ungracefully.
+    - name: "Energy Node Online"
+      unique_id: energy_node_online
+      state_topic: "home/energy/v1/node1/status"
+      value_template: >-
+        {% if value_json.status == 'online' %}ON{% else %}OFF{% endif %}
+      device_class: connectivity
+      off_delay: 60
+      json_attributes_topic: "home/energy/v1/node1/status"
+      json_attributes_template: "{{ value_json | tojson }}"

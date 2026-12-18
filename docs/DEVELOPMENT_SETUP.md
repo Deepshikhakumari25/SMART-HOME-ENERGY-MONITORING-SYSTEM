@@ -55,7 +55,8 @@ software-only and must never be reported as physical measurement.
 ## 5. Monitoring stack (optional, staged)
 
 ```powershell
-docker compose --profile monitoring up -d   # adds telegraf + grafana
+# monitoring services depend on infra services, so BOTH profiles are required
+docker compose --profile infra --profile monitoring up -d   # adds telegraf + grafana
 ```
 
 Grafana: http://localhost:3101 (credentials in `.env`). Host ports differ

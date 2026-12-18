@@ -1,0 +1,24 @@
+# Home Assistant - Smart Home Energy Monitoring System
+#
+# PREREQUISITE (one-time, via UI):
+#   Settings > Devices & Services > Add Integration > MQTT
+#   - Host: <broker host, e.g. localhost or the machine running compose>
+#   - Port: 1884 (host port on this machine; container port is 1883)
+#   - Username: homeassistant
+#   - Password: <MQTT_PASSWORD from .env>
+# Then restart Home Assistant so the packages below are loaded.
+#
+# The MQTT integration must exist before the YAML entities below will
+# connect. Broker credentials are stored by the UI integration - they are
+# intentionally NOT in this file.
+
+default_config:
+
+homeassistant:
+  name: Energy Monitor
+  packages:
+    energy_mqtt:
+      mqtt: !include packages/energy_mqtt.yaml
+    energy_alerts:
+      input_number: !include packages/energy_helpers.yaml
+      automation: !include packages/energy_automations.yaml

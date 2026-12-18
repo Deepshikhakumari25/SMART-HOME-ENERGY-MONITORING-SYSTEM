@@ -1,4 +1,61 @@
-# Project Status — Phase 1.5: Git + Firmware Compilation
+# Project Status — Phase 2 (in progress)
+
+## Phase 2A — Telegraf + InfluxDB: VERIFIED
+
+- `docker compose --profile infra --profile monitoring up -d` — all 4
+  services up (monitoring profile requires infra profile flag due to
+  depends_on; documented in DEVELOPMENT_SETUP.md).
+- Telegraf 1.31.3 connected to Mosquitto, subscribed `home/energy/v1/#`.
+- Verified live: simulator → Mosquitto → Telegraf → InfluxDB.
+  Measurement `mqtt_consumer`, tags `device_id/meter_driver/
+  measurement_status/topic/host`, raw JSON field names.
+- **Single-writer architecture**: backend `InfluxWriter` disabled
+  (`INFLUX_ENABLED=false`); verified new points land only in
+  `mqtt_consumer`, not `energy_reading`. SQLite ingestion unaffected
+  (`/api/v1/energy/latest` still returns fresh data).
+- Historical `energy_reading` points (pre-2A) remain in bucket.
+
+## Phase 2B — Grafana: VERIFIED (API level)
+
+- Dashboard `energy-overview` provisioned: 11 panels — last-seen,
+  meter-error stat, real power, voltage, current, power factor, cumulative
+  energy, consumption trend (kWh delta of cumulative register), frequency,
+  apparent power; honest "no data ≠ zero" note panel.
+- Device-wise filter: templating variable `device` (Flux `tagValues` on
+  `device_id`, include-All). Time-range: Grafana time picker (default 6h).
+- Fixed: datasource `uid` pinned to `InfluxDB-Energy`; added missing
+  `INFLUXDB_*` env vars to grafana service (was causing
+  "missing organization" 500s); health check now `OK — 3 buckets found`.
+- Verified via `/api/ds/query`: Flux query returned real_power=338.7.
+- Visual browser check pending (http://localhost:3101).
+
+## Phase 2C — Home Assistant: CONFIGURED (runtime pending)
+
+- `homeassistant` MQTT user added (read-only ACL `home/energy/v1/#`),
+  passwd regenerated, Mosquitto restarted healthy; authenticated subscribe
+  verified live.
+- HA package: 11 MQTT entities (voltage V, current A, real_power W,
+  apparent_power VA, power_factor, frequency Hz, energy_kwh kWh
+  total_increasing, firmware/driver/uptime/errors sensors) + connectivity
+  binary_sensor driven by retained status + LWT.
+- Correct units/device classes per HA conventions; `expire_after: 120` →
+  unavailable (not fake zeros) on stale data.
+- Automations: high-consumption (>threshold 5 min, template trigger) and
+  device-offline (5 min) alerts via persistent_notification.
+- YAML validated; **HA instance itself not run** — entity verification in
+  UI pending.
+
+## Phase 2 summary
+
+- 2A Telegraf→InfluxDB: VERIFIED live (single writer, backend influx off)
+- 2B Grafana dashboard: VERIFIED via API (datasource health OK, query data)
+- 2C Home Assistant: configured + broker auth verified; HA runtime pending
+- Backend regression: 30/30 tests pass
+- Not started: AI/ML, frontend (per instructions)
+
+---
+
+# Phase 1.5: Git + Firmware Compilation
 
 _Verified: 2026-12-18 on Windows (Docker Desktop, Python 3.14.6,
 PlatformIO Core 6.2.0)._

@@ -18,6 +18,10 @@ topic write home/energy/v1/commands/#
 user telegraf
 topic read  home/energy/v1/#
 
+# homeassistant: read-only subscriber for entity integration
+user homeassistant
+topic read  home/energy/v1/#
+
 # admin: full access for administration/debugging
 user admin
 topic readwrite #
