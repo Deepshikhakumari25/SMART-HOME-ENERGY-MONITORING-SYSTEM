@@ -1,3 +1,35 @@
+# Project Status — Live Intelligence Investigation (2026-12-18)
+
+## Findings (live mode, no demo)
+- **stale_telemetry root cause**: telemetry publisher (simulator) had
+  stopped ~45 min; last reading 15:11:54Z vs now ~15:55Z → age 2430–2612 s
+  > 600 s threshold. **Genuine communication gap — detector CORRECT.**
+  The `observed` value is the staleness AGE IN SECONDS (not power/energy);
+  expected range 0–600 s is the freshness SLO. Classification
+  `is_communication_issue=true` is technically correct.
+- **Action**: restarted `simulate_telemetry.py` (the project's real MQTT
+  publisher, labelled `meter_driver="simulator"`). Telemetry resumed:
+  readings 612→671+, `telemetry_age_seconds` now ~0.5 s.
+- **Post-restart**: anomalies endpoint returns 0 anomalies — stale flag
+  cleared itself once fresh data arrived. No suppression applied.
+
+## Improvements (additive, no threshold changes)
+- `/api/v1/ml/readiness` now returns `last_reading_at`,
+  `telemetry_age_seconds`, `hours_remaining_baseline`,
+  `hours_remaining_model` (live: 4/48 → 44 h remaining; 4/336 → 332 h).
+- Intelligence readiness card shows exact last-telemetry timestamp +
+  "X h remaining" per tier.
+- Thresholds UNCHANGED: 24 h insights / 48 h baseline / 336 h model.
+
+## Verified live API state
+readiness: 4 hourly buckets, coverage 80% (1 missing hour honestly
+reported), forecast=insufficient_data, insights=empty (<24 buckets),
+model=unavailable — all honest.
+
+Tests: backend 67/67, frontend 12/12, tsc clean, build OK.
+
+---
+
 # Project Status — Demo Mode + Intelligence Dashboard (2026-12-18)
 
 ## Implemented + verified

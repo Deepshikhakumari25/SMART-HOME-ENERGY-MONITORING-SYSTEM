@@ -77,6 +77,10 @@ class ReadinessResponse(BaseModel):
     hours_missing: int
     coverage_ratio: float
     last_received_at: Optional[str] = None
+    last_reading_at: Optional[str] = None
+    telemetry_age_seconds: Optional[float] = None
+    hours_remaining_baseline: int = 0
+    hours_remaining_model: int = 0
     data_span_hours: float
     sufficient_for_baseline: bool
     sufficient_for_model: int  # hours required

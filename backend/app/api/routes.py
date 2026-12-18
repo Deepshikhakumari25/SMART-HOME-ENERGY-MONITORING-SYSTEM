@@ -147,7 +147,6 @@ def ml_readiness(
 ):
     """Data-readiness status: how much usable hourly history exists."""
     hourly, rep, db, settings = _hourly(request, device_id)
-    last = db.latest_reading(device_id)
     span_h = 0.0
     if rep.first_ts and rep.last_ts:
         try:
@@ -155,6 +154,17 @@ def ml_readiness(
                       ).total_seconds() / 3600
         except Exception:
             span_h = 0.0
+    last = db.latest_reading(device_id)
+    last_reading_at = None
+    telemetry_age = None
+    if last and last.get("received_at"):
+        try:
+            last_reading_at = last["received_at"]
+            ts = pd.Timestamp(last_reading_at)
+            telemetry_age = round(
+                (pd.Timestamp.now(tz="UTC") - ts).total_seconds(), 1)
+        except Exception:
+            pass
     return ml_schemas.ReadinessResponse(
         device_id=device_id,
         raw_readings=rep.n_raw,
@@ -162,6 +172,12 @@ def ml_readiness(
         hours_missing=rep.n_hours_missing,
         coverage_ratio=round(rep.coverage_ratio, 4),
         last_received_at=rep.last_ts,
+        last_reading_at=last_reading_at,
+        telemetry_age_seconds=telemetry_age,
+        hours_remaining_baseline=max(
+            0, forecasting.MIN_HOURS_BASELINE - rep.n_hours_with_data),
+        hours_remaining_model=max(
+            0, settings.ml_min_hours_model - rep.n_hours_with_data),
         data_span_hours=round(span_h, 2),
         sufficient_for_baseline=rep.n_hours_with_data
         >= forecasting.MIN_HOURS_BASELINE,

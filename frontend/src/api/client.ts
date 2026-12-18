@@ -71,6 +71,10 @@ export interface MlReadiness {
   hours_missing: number;
   coverage_ratio: number;
   last_received_at: string | null;
+  last_reading_at?: string | null;
+  telemetry_age_seconds?: number | null;
+  hours_remaining_baseline?: number;
+  hours_remaining_model?: number;
   data_span_hours: number;
   sufficient_for_baseline: boolean;
   sufficient_for_model: number;

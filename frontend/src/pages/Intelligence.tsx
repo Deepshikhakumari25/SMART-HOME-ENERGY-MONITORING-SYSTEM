@@ -5,7 +5,9 @@ import { Card } from "../components/Card";
 import { LineChart } from "../components/LineChart";
 import { EmptyState, ErrorState, Loading } from "../components/States";
 
-function ProgressBar({ label, have, need }: { label: string; have: number; need: number }) {
+function ProgressBar({
+  label, have, need, remaining,
+}: { label: string; have: number; need: number; remaining?: number }) {
   const pct = Math.min(100, Math.round((have / need) * 100));
   const done = have >= need;
   return (
@@ -13,7 +15,7 @@ function ProgressBar({ label, have, need }: { label: string; have: number; need:
       <div className="progress-label">
         <span>{label}</span>
         <span className="muted">
-          {have}/{need} h {done ? "✓" : ""}
+          {have}/{need} h{done ? " ✓" : remaining != null ? ` · ${remaining} h remaining` : ""}
         </span>
       </div>
       <div className="progress-track">
@@ -32,18 +34,33 @@ function ReadinessCard({ r, demo }: { r: MlReadiness; demo: boolean }) {
       <div className={`badge ${r.ready_for_ml_model ? "badge-ok" : "badge-warn"}`}>
         {r.ready_for_ml_model ? "Ready for ML model" : "Insufficient history"}
       </div>
-      <ProgressBar label="Forecast baseline" have={r.hourly_buckets} need={48} />
-      <ProgressBar label="Recommendations" have={r.hourly_buckets} need={24} />
+      <ProgressBar label="Forecast baseline" have={r.hourly_buckets} need={48}
+        remaining={r.hours_remaining_baseline} />
+      <ProgressBar label="Recommendations" have={r.hourly_buckets} need={24}
+        remaining={Math.max(0, 24 - r.hourly_buckets)} />
       <ProgressBar
         label="Advanced ML model"
         have={r.hourly_buckets}
         need={r.sufficient_for_model}
+        remaining={r.hours_remaining_model}
       />
       <dl className="kv">
         <dt>Hourly buckets</dt><dd>{r.hourly_buckets}</dd>
         <dt>Data span</dt><dd>{r.data_span_hours.toFixed(1)} h</dd>
         <dt>Missing hours</dt><dd>{r.hours_missing}</dd>
         <dt>Coverage</dt><dd>{(r.coverage_ratio * 100).toFixed(0)}%</dd>
+        <dt>Last telemetry</dt>
+        <dd>
+          {r.last_reading_at
+            ? `${new Date(r.last_reading_at).toLocaleString()}${
+                r.telemetry_age_seconds != null
+                  ? ` (${Math.round(r.telemetry_age_seconds)}s ago)`
+                  : ""
+              }`
+            : r.data_source === "synthetic_demo"
+              ? "n/a (synthetic series)"
+              : "never"}
+        </dd>
       </dl>
       {!r.ready_for_ml_model && (
         <p className="muted">
