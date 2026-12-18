@@ -7,6 +7,7 @@
 # helpers, and numeric_state `above:` does not reliably accept helpers
 # across HA versions - a template trigger is used where a helper is needed.
 
+automation:
 - alias: "Energy - High consumption alert"
   description: >-
     Fires when real power stays above the configured threshold for 5 minutes.

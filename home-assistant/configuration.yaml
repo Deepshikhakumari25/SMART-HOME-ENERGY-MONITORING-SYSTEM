@@ -16,9 +16,10 @@ default_config:
 
 homeassistant:
   name: Energy Monitor
+  # Each package file is included at PACKAGE level: its top-level keys are
+  # domain names (mqtt:, input_number:, automation:). Do NOT nest the
+  # domain key here as well - that produced invalid double-nesting.
   packages:
-    energy_mqtt:
-      mqtt: !include packages/energy_mqtt.yaml
-    energy_alerts:
-      input_number: !include packages/energy_helpers.yaml
-      automation: !include packages/energy_automations.yaml
+    energy_mqtt: !include packages/energy_mqtt.yaml
+    energy_helpers: !include packages/energy_helpers.yaml
+    energy_automations: !include packages/energy_automations.yaml

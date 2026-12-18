@@ -35,3 +35,6 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Home Assistant runtime state (local instance data, never commit)
+home-assistant/.runtime/

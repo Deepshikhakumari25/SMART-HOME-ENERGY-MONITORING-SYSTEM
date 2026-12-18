@@ -29,27 +29,48 @@
 - Verified via `/api/ds/query`: Flux query returned real_power=338.7.
 - Visual browser check pending (http://localhost:3101).
 
-## Phase 2C — Home Assistant: CONFIGURED (runtime pending)
+## Phase 2C — Home Assistant: VERIFIED LIVE (2026-12-18)
 
-- `homeassistant` MQTT user added (read-only ACL `home/energy/v1/#`),
-  passwd regenerated, Mosquitto restarted healthy; authenticated subscribe
-  verified live.
-- HA package: 11 MQTT entities (voltage V, current A, real_power W,
-  apparent_power VA, power_factor, frequency Hz, energy_kwh kWh
-  total_increasing, firmware/driver/uptime/errors sensors) + connectivity
-  binary_sensor driven by retained status + LWT.
-- Correct units/device classes per HA conventions; `expire_after: 120` →
-  unavailable (not fake zeros) on stale data.
-- Automations: high-consumption (>threshold 5 min, template trigger) and
-  device-offline (5 min) alerts via persistent_notification.
-- YAML validated; **HA instance itself not run** — entity verification in
-  UI pending.
+HA Container `2026.12.2` run locally (`energy-homeassistant`, port 8123,
+config in git-ignored `home-assistant/.runtime/`). Onboarding completed via
+API; MQTT integration added via config-flow API (broker `mosquitto:1883`,
+user `homeassistant`, on `energy-monitor_energy-net`).
+
+**Verified:**
+- All 11 MQTT entities live with real simulator values and correct units/
+  device classes (V/A/W/VA/Hz/kWh energy+total_increasing/ms duration).
+- `binary_sensor.energy_node_online` = connectivity, follows retained
+  status + LWT (verified OFF on manual offline publish, ON on restore).
+- **High-consumption automation FIRED**: last_triggered 13:34:38Z after
+  real_power=3000W > 2000W threshold for 5 min; logbook confirms action
+  executed ("real_power=3000.0 W for >5 min").
+- **Offline automation FIRED**: last_triggered 13:21:12Z after
+  binary_sensor off > 5 min.
+- **Stale → unavailable VERIFIED**: sensors showed `unavailable` ~120s
+  after telemetry stopped (expire_after), never fake zeros; recovered on
+  new data.
+- persistent_notification actions ran without errors (notifications show
+  in HA UI bell; they do not create /api/states entities in HA 2026.12).
+
+**Fixed during verification:**
+- Package include structure (domain keys must be top-level in package
+  files, not double-nested) — caught by real HA config validation.
+- `consecutive_errors` template spam → `.get(...,0)` (field absent on ok
+  payloads).
+- Two real config errors found only because HA actually ran.
+
+**HA runtime caveats:** test instance is a standalone container (not in
+docker-compose); onboarding user `owner` is a local test account; entity
+IDs verified via API but dashboard/cards not visually checked.
 
 ## Phase 2 summary
 
 - 2A Telegraf→InfluxDB: VERIFIED live (single writer, backend influx off)
-- 2B Grafana dashboard: VERIFIED via API (datasource health OK, query data)
-- 2C Home Assistant: configured + broker auth verified; HA runtime pending
+- 2B Grafana dashboard: VERIFIED — all 10 data panels queried via
+  /api/ds/query with live data, device filter returns energy-node-001,
+  datasource health OK; visual browser check optional
+- 2C Home Assistant: VERIFIED LIVE — entities, units, both automations,
+  stale→unavailable all tested against running HA 2026.12.2
 - Backend regression: 30/30 tests pass
 - Not started: AI/ML, frontend (per instructions)
 

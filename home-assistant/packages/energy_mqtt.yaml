@@ -103,10 +103,12 @@ mqtt:
       state_class: measurement
       expire_after: 120
 
+    # consecutive_errors is only present on degraded payloads - use .get()
+    # to avoid template warnings on healthy "ok" readings.
     - name: "Energy Node Meter Errors"
       unique_id: energy_node_meter_errors
       state_topic: "home/energy/v1/main"
-      value_template: "{{ value_json.consecutive_errors }}"
+      value_template: "{{ value_json.get('consecutive_errors', 0) }}"
       state_class: measurement
       expire_after: 120
 
