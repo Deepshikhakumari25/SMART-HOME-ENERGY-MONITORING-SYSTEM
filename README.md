@@ -70,15 +70,15 @@ Simulator (dev only) ───────────────────�
 
 | React — Overview | React — AI Intelligence |
 |---|---|
-| ![Overview](assets/screenshots/react-overview.png) | ![Intelligence](assets/screenshots/react-intelligence.png) |
+| ![Overview](screenshots/LinkedIn/react-overview.png) | ![Intelligence](screenshots/LinkedIn/react-intelligence.png) |
 
 | React — Devices | Grafana dashboard |
 |---|---|
-| ![Devices](assets/screenshots/react-devices.png) | ![Grafana](assets/screenshots/grafana-dashboard.png) |
+| ![Devices](screenshots/LinkedIn/react-devices.png) | ![Grafana](screenshots/LinkedIn/grafana-dashboard.png) |
 
 | FastAPI Swagger | Mosquitto/Grafana login |
 |---|---|
-| ![Swagger](assets/screenshots/fastapi-swagger.png) | ![Grafana login](assets/screenshots/grafana-login.png) |
+| ![Swagger](screenshots/LinkedIn/fastapi-swagger.png) | ![Grafana login](screenshots/LinkedIn/grafana-login.png) |
 
 *Home Assistant entity dashboard screenshot not captured — instance
 requires interactive login; see `HARDWARE_VALIDATION_CHECKLIST.md`.

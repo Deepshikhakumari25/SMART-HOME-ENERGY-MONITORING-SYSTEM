@@ -132,7 +132,7 @@ Community license, two-board simulation running):**
 - Serial output captured in the Wokwi terminals: boot banner,
   `[wifi] connecting to Wokwi-GUEST`, `[wifi] NTP time synced`,
   `[ota] ready`, `[mqtt] connected to broker.hivemq.com:1883`
-  (screenshots: `../screenshots/wokwi-*.png`)
+  (screenshots: `../screenshots/LinkedIn/wokwi-*.png`)
 
 **Build-verified only:**
 

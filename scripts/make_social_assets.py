@@ -8,8 +8,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_IG = os.path.join(ROOT, "social-assets", "instagram")
-OUT_LI = os.path.join(ROOT, "social-assets", "linkedin")
+OUT_IG = os.path.join(ROOT, "screenshots", "Instagram")
+OUT_LI = os.path.join(ROOT, "screenshots", "LinkedIn")
 
 NAVY = (11, 18, 32)        # #0B1220
 NAVY2 = (15, 20, 36)       # #0F1420
@@ -173,7 +173,8 @@ def slide_dashboard():
     header(d, W, "LIVE ENERGY DASHBOARD",
            "Real-time telemetry, honestly labelled",
            "React SPA · FastAPI REST · MQTT → SQLite pipeline")
-    paste_fit(c, os.path.join(ROOT, "screenshots", "react-overview.png"),
+    paste_fit(c, os.path.join(ROOT, "screenshots", "LinkedIn",
+                              "react-overview.png"),
               (60, 320, W - 120, 780))
     y = 1140
     for t in ["Energy monitoring", "Live power metrics", "Device status"]:
@@ -206,7 +207,7 @@ def slide_ai():
     header(d, W, "AI INTELLIGENCE",
            "Forecasting · anomalies · recommendations",
            "Same ML pipeline — demo mode runs on isolated synthetic data")
-    paste_fit(c, os.path.join(ROOT, "assets", "screenshots",
+    paste_fit(c, os.path.join(ROOT, "screenshots", "LinkedIn",
                               "intelligence-demo.png"),
               (60, 320, W - 120, 760))
     x, y = 60, 1120
@@ -290,7 +291,8 @@ def li_dashboard():
     W, H = 1200, 627
     c = Image.new("RGB", (W, H), NAVY)
     d = ImageDraw.Draw(c)
-    paste_fit(c, os.path.join(ROOT, "screenshots", "react-overview.png"),
+    paste_fit(c, os.path.join(ROOT, "screenshots", "LinkedIn",
+                              "react-overview.png"),
               (56, 30, 760, 567))
     d.text((860, 80), "LIVE ENERGY DASHBOARD", font=font("bold", 22), fill=EMERALD)
     d.text((860, 120), "Real-time telemetry", font=font("title", 38), fill=WHITE)
@@ -308,7 +310,7 @@ def li_ai():
     W, H = 1200, 627
     c = Image.new("RGB", (W, H), NAVY)
     d = ImageDraw.Draw(c)
-    paste_fit(c, os.path.join(ROOT, "assets", "screenshots",
+    paste_fit(c, os.path.join(ROOT, "screenshots", "LinkedIn",
                               "intelligence-demo.png"),
               (56, 30, 700, 567))
     d.text((800, 70), "AI INTELLIGENCE", font=font("bold", 22), fill=PURPLE)

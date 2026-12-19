@@ -3,7 +3,7 @@
 All images in this folder are **real captures/compositions** — no
 fabricated UI, no fake data presented as physical measurements.
 
-## screenshots/ — actual application captures
+## LinkedIn/ — actual application captures + portfolio cards
 
 | File | Source | Dimensions |
 |---|---|---|
@@ -13,9 +13,10 @@ fabricated UI, no fake data presented as physical measurements.
 | `grafana-dashboard.png` | Grafana "Energy Overview" dashboard | 1600×950 |
 | `fastapi-swagger.png` | FastAPI Swagger UI (`/docs`) | 1600×950 |
 
-Additional verified captures live in `assets/screenshots/`
+Additional verified captures in the same folder
 (`intelligence-demo.png`, `intelligence-demo-forecast.png`,
-`intelligence-live-insufficient.png`, login screens).
+`intelligence-live-insufficient.png`, `grafana-login.png`,
+`homeassistant-login.png`, `wokwi-*.png` simulation captures).
 
 **Honest-data notes**
 - React/Grafana screenshots show **simulator-generated telemetry**
@@ -25,7 +26,7 @@ Additional verified captures live in `assets/screenshots/`
 - No Home Assistant UI screenshot is included (interactive login
   required); HA integration is verified via MQTT entities/automations.
 
-## social-assets/instagram/ — 5-slide carousel (1080×1350)
+## Instagram/ — 5-slide carousel (1080×1350)
 
 | File | Content |
 |---|---|
@@ -35,7 +36,7 @@ Additional verified captures live in `assets/screenshots/`
 | `slide-04-ai-intelligence.png` | Real Intelligence demo screenshot; synthetic-data disclosure |
 | `slide-05-tech-stack.png` | ESP32, Python, FastAPI, MQTT, React, InfluxDB, Grafana, Home Assistant, scikit-learn + repo URL |
 
-## social-assets/linkedin/ — portfolio cards (1200×627)
+## LinkedIn/ — portfolio cards (1200×627)
 
 | File | Content |
 |---|---|
