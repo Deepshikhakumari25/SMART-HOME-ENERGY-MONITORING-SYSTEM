@@ -109,19 +109,49 @@ physical hardware.
 
 ## What has actually been verified vs not
 
-**Verified in this repo:**
-- `[env:wokwi]` and `meter_slave` compile with PlatformIO (see build log)
+**Verified at runtime (2026-12-19, Wokwi for VS Code v5.0.0,
+Community license, two-board simulation running):**
+
+- Both ESP32 boards boot and run simultaneously (`node` + `meter`)
+- UART2 Modbus RTU link between the boards is live — the node reads
+  valid SDM120-map registers from the virtual slave (proven by live
+  telemetry: voltage ~230.4 V, current ~1.45 A, real power ~321 W,
+  apparent power ~334 VA, PF 0.96, frequency ~50.15 Hz, cumulative
+  energy increasing monotonically; `measurement_status="ok"`,
+  `meter_errors=0`)
+- ESP32 Wi-Fi associates with `Wokwi-GUEST` and reaches the internet
+  (simulator toolbar: "WiFi: Connected to Wokwi-GUEST (Public IoT
+  Gateway)")
+- NTP sync works — telemetry `timestamp` fields are real UTC,
+  `time_source="ntp"`
+- MQTT connects to `broker.hivemq.com:1883` anonymously and publishes
+  schema v1.0 telemetry on `home/energy/v1/main` plus retained status
+  on `home/energy/v1/node1/status` — verified by an independent
+  subscriber capturing 380+ messages from `device_id=
+  "wokwi-energy-node-001"` (see `../scripts/wokwi_mqtt_probe.py`)
+- Serial output captured in the Wokwi terminals: boot banner,
+  `[wifi] connecting to Wokwi-GUEST`, `[wifi] NTP time synced`,
+  `[ota] ready`, `[mqtt] connected to broker.hivemq.com:1883`
+  (screenshots: `../screenshots/wokwi-*.png`)
+
+**Build-verified only:**
+
+- `[env:wokwi]` and `meter_slave` compile with PlatformIO
 - Firmware sources are byte-identical to the production node firmware
   (only `-D` credential overrides + the `WOKWI_SIM` secrets guard)
-- Modbus slave logic reviewed against `meter_drivers.cpp` register map
 
-**Requires running Wokwi (not executed here):**
-- ESP32 boot, serial output, Wi-Fi association, MQTT connect, live
-  Modbus register reads end-to-end
+**Not verified / cannot be validated in simulation:**
 
-**Cannot be validated without physical hardware:**
-- Real SDM120 register decoding, RS-485 wiring, electrical accuracy,
-  physical Wi-Fi/MQTT from a real device
+- Real SDM120 register decoding, RS-485 wiring, electrical accuracy —
+  the virtual meter is a hand-written responder, not a verified
+  register map
+- `wokwi-cli` headless runs (binary blocked by this machine's
+  Application Control policy; also requires a CI token) — the
+  multi-board simulation was run through the VS Code extension instead
+- Backend reception of Wokwi telemetry — Wokwi's public gateway cannot
+  reach the local Mosquitto broker; telemetry goes to the public test
+  broker only (see Networking section)
+- Physical Wi-Fi/MQTT from a real device
 
 ## Relation to the rest of the system
 
